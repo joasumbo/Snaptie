@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Camera, Check, Flag, Lightbulb, Loader2, RotateCcw, X } from "lucide-react";
-import { ETAPAS, MELHORIAS, type Conceito, type Etapa, type ResumoAtividade, type VistaEstudo } from "@/lib/study/tipos";
+import { DESCRICAO_ETAPAS, ETAPAS, MELHORIAS, type Conceito, type Etapa, type ResumoAtividade, type VistaEstudo } from "@/lib/study/tipos";
 import { guardarEstudo, reduzir } from "@/components/study/guardados";
 import { cn } from "@/lib/utils";
 
@@ -76,16 +76,8 @@ export function StudyEstudo({ id }: { id: string }) {
   let conteudo: React.ReactNode;
   if (naoExiste) conteudo = <Aviso titulo="Este estudo não existe" texto="O link pode estar errado ou o estudo foi apagado." novo />;
   else if (!v) conteudo = <Espera texto="A abrir o estudo" />;
-  else if (v.estado === "a_ler")
-    conteudo = (
-      <Espera
-        texto={`A ler a página ${Math.min(v.lidas + 1, v.paginas)} de ${v.paginas}`}
-        nota="Cada página demora cerca de um minuto. Podes deixar esta página aberta ou voltar mais tarde: o estudo fica neste aparelho."
-        progresso={v.lidas / v.paginas}
-      />
-    );
+  else if (v.estado === "a_ler" || v.estado === "a_planear") conteudo = <APreparar v={v} />;
   else if (v.estado === "fotos") conteudo = <FotosNovas v={v} aEnviar={aEnviar} acao={acao} />;
-  else if (v.estado === "a_planear") conteudo = <Espera texto="A preparar o plano de estudo" nota="Falta pouco." progresso={1} />;
   else if (v.estado === "erro" || !v.plano) conteudo = <Aviso titulo="Não foi possível" texto={v.erro || "Alguma coisa correu mal."} novo />;
   else if (!comecou && v.atual === 0 && !v.resumo.some((r) => r.respondida))
     conteudo = <PlanoEstudo v={v} onComecar={() => setComecou(true)} />;
@@ -126,6 +118,87 @@ function Espera({ texto, nota, progresso }: { texto: string; nota?: string; prog
         </div>
       ) : null}
       {nota ? <p className="mt-4 text-sm text-muted-foreground">{nota}</p> : null}
+    </div>
+  );
+}
+
+// O início: ler as páginas e fazer o plano leva uns minutos. Mostra-se em que
+// passo vai, quanto falta mais ou menos e o que vem a seguir, para o aluno
+// não desistir à espera.
+const SEGUNDOS_POR_PAGINA = 75;
+const SEGUNDOS_PLANO = 85;
+
+function APreparar({ v }: { v: VistaEstudo }) {
+  const aPlanear = v.estado === "a_planear";
+  const estimativa = (aPlanear ? 0 : (v.paginas - v.lidas) * SEGUNDOS_POR_PAGINA) + SEGUNDOS_PLANO;
+  // A contagem recomeça cada vez que uma página acaba ou o plano começa.
+  const [inicio, setInicio] = useState(() => Date.now());
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => setInicio(Date.now()), [v.lidas, aPlanear]);
+  useEffect(() => {
+    const t = setInterval(() => setAgora(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const falta = Math.max(0, estimativa - Math.round((agora - inicio) / 1000));
+  const textoFalta =
+    falta <= 10 ? "Está quase." : falta < 60 ? `Falta menos de 1 minuto.` : `Faltam cerca de ${Math.ceil(falta / 60)} minutos.`;
+  const total = v.paginas * SEGUNDOS_POR_PAGINA + SEGUNDOS_PLANO;
+  const feito = Math.min(0.97, Math.max(0.03, 1 - falta / total));
+
+  const passos = [
+    { nome: `Ler as páginas (${Math.min(v.lidas, v.paginas)} de ${v.paginas})`, feito: aPlanear, atual: !aPlanear },
+    { nome: "Preparar o plano de estudo", feito: false, atual: aPlanear },
+  ];
+  return (
+    <div className="space-y-5">
+      <div className="rounded-2xl border border-foreground/10 bg-card p-6">
+        <div className="flex items-center gap-3">
+          <Loader2 className="size-6 shrink-0 animate-spin text-indigo-600" />
+          <div>
+            <p className="text-lg font-semibold">{aPlanear ? "A preparar o plano de estudo" : `A ler a página ${Math.min(v.lidas + 1, v.paginas)} de ${v.paginas}`}</p>
+            <p className="text-sm text-muted-foreground">{textoFalta}</p>
+          </div>
+        </div>
+        <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full bg-indigo-600 transition-all duration-1000" style={{ width: `${feito * 100}%` }} />
+        </div>
+        <ol className="mt-4 space-y-2 text-sm">
+          {passos.map((p) => (
+            <li key={p.nome} className="flex items-center gap-2">
+              {p.feito ? (
+                <Check className="size-4 text-emerald-600" />
+              ) : p.atual ? (
+                <Loader2 className="size-4 animate-spin text-indigo-600" />
+              ) : (
+                <span className="size-4 rounded-full border border-foreground/20" />
+              )}
+              <span className={p.feito ? "text-muted-foreground" : p.atual ? "font-medium" : "text-muted-foreground"}>{p.nome}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-4 text-xs text-muted-foreground">
+          Podes deixar esta página aberta ou voltar mais tarde: o estudo fica guardado neste aparelho.
+        </p>
+      </div>
+      <section className="rounded-2xl border border-foreground/10 bg-card/60 p-5">
+        <h2 className="font-semibold">Enquanto esperas: como vai ser</h2>
+        <ol className="mt-3 space-y-3">
+          {ETAPAS.map((e, i) => (
+            <li key={e} className="flex gap-3">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-indigo-600/10 text-xs font-semibold text-indigo-600">
+                {i + 1}
+              </span>
+              <div>
+                <div className="text-sm font-medium">{e}</div>
+                <div className="text-sm text-muted-foreground">{DESCRICAO_ETAPAS[i]}</div>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-4 text-sm text-muted-foreground">
+          Se errares, aparecem mais perguntas sobre esse tema. No fim de cada etapa vês o que já sabes e o que deves rever.
+        </p>
+      </section>
     </div>
   );
 }

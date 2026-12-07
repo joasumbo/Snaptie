@@ -366,12 +366,24 @@ const NIVEIS: Record<Nivel, string> = {
   3: "Nível difícil: aplicar, relacionar dois conceitos ou tirar uma conclusão que o texto permite.",
 };
 
+const ANGULOS = [
+  "o que é ou o que faz",
+  "a causa ou o porquê",
+  "a consequência ou o resultado",
+  "um exemplo concreto",
+  "a diferença ou a comparação com outro conceito do estudo",
+  "um pormenor importante (quem, quando, onde ou quanto)",
+];
+
 function pedido(a: Atividade, conceitos: Conceito[], anteriores: string[], segunda: boolean): string {
   const nomes = conceitos.map((c) => `"${c.nome}" (${c.ideia})`).join(" e ");
   const evitar = anteriores.length
     ? `\nNão repitas estas perguntas, que o aluno já viu, nem perguntes a mesma coisa por outras palavras:\n${anteriores.map((x) => `- ${x}`).join("\n")}`
     : "";
   const nivel = ` ${NIVEIS[a.nivel]} `;
+  // Cada pergunta nova sobre o mesmo conceito vê-o de outro lado, para o aluno
+  // não responder à mesma coisa várias vezes.
+  const angulo = ` Desta vez pergunta sobre ${ANGULOS[anteriores.length % ANGULOS.length]}.`;
   switch (a.tipo) {
     case "explicacao":
       return (
@@ -384,20 +396,24 @@ function pedido(a: Atividade, conceitos: Conceito[], anteriores: string[], segun
         "\"titulo\" é o nome do conceito. \"explicacao\" é curta: entre 30 e 60 palavras, no máximo 2 parágrafos pequenos separados por uma linha em branco, só com o essencial do conceito " +
         "(é para uma criança ler num telemóvel; os pormenores aparecem depois nas perguntas). " +
         "\"exemplo\" é uma comparação ou um exemplo do dia a dia numa só frase curta. " +
-        "Depois faz uma pergunta de escolha múltipla simples sobre o que acabaste de explicar: \"certa\" é a resposta certa, sem dúvida possível, e \"erradas\" são 3 respostas erradas mas plausíveis, " +
-        "\"pergunta\" é só a pergunta, uma frase curta que acaba em ponto de interrogação, sem as opções lá dentro; não faças perguntas pela negativa (com NÃO ou EXCETO). " +
-        
-        "todas curtas e sem letras nem números à frente. \"porque\" explica numa frase porque a certa é a certa." +
+        "Depois faz uma pergunta de escolha múltipla simples sobre o que acabaste de explicar. " +
+        "\"pergunta\" é só a pergunta: curta (até 20 palavras), sem texto antes nem as opções lá dentro, a acabar em ponto de interrogação; não faças perguntas pela negativa (com NÃO ou EXCETO). " +
+        "\"certa\" é a resposta certa, sem dúvida possível, e \"erradas\" são 3 respostas erradas mas plausíveis (enganos que um aluno costuma fazer). " +
+        "As quatro opções têm de ter tamanho parecido, entre 2 e 12 palavras cada: a certa não pode ser mais comprida nem mais explicada do que as erradas, e nenhuma leva letras ou números à frente. " +
+        "\"porque\" explica numa frase porque a certa é a certa." +
+        angulo +
         evitar
       );
     case "escolha":
       return (
         `Etapa CONSOLIDAR. Faz uma pergunta de escolha múltipla sobre ${nomes}, sem explicação antes. ` +
-        "\"pergunta\" é só a pergunta, uma frase curta que acaba em ponto de interrogação, sem as opções lá dentro; não faças perguntas pela negativa (com NÃO ou EXCETO). " +
         nivel +
         "A opção certa tem de estar de acordo com a matéria e com as ideias dos conceitos, sem conclusões inventadas, e só uma opção pode estar certa. " +
-        "\"certa\" é a resposta certa e \"erradas\" são 3 respostas erradas plausíveis, enganos que um aluno costuma fazer; todas curtas e sem letras nem números à frente. " +
+        "\"pergunta\" é só a pergunta: curta (até 20 palavras), sem texto antes nem as opções lá dentro, a acabar em ponto de interrogação; não faças perguntas pela negativa (com NÃO ou EXCETO). " +
+        "\"certa\" é a resposta certa, sem dúvida possível, e \"erradas\" são 3 respostas erradas mas plausíveis (enganos que um aluno costuma fazer). " +
+        "As quatro opções têm de ter tamanho parecido, entre 2 e 12 palavras cada: a certa não pode ser mais comprida nem mais explicada do que as erradas, e nenhuma leva letras ou números à frente. " +
         "\"porque\" explica numa frase porque a certa é a certa." +
+        angulo +
         evitar
       );
     case "completar":
@@ -483,6 +499,11 @@ function validar(tipo: TipoAtividade, d: Record<string, unknown>): Gerada {
       throw new Error("a pergunta traz as opções ou um rótulo");
     // Opções repetidas dão perguntas com duas respostas possíveis.
     if (new Set(opcoes.map((o) => normalizar(o))).size !== opcoes.length) throw new Error("opções repetidas");
+    if (pergunta.split(/\s+/).length > 30) throw new Error("pergunta comprida demais");
+    // A certa não se pode notar pelo tamanho: muito mais comprida do que a
+    // maior das erradas denuncia-se sozinha.
+    const maiorErrada = Math.max(...erradas.map((e) => e.length));
+    if (certa.length > maiorErrada * 1.5 && certa.length - maiorErrada > 20) throw new Error("a certa nota-se pelo tamanho");
     const base = { pergunta, opcoes, correta, porque: txt(d.porque) };
     if (tipo === "escolha") return baralhar({ tipo, ...base });
     if (!txt(d.explicacao)) throw new Error("explicação vazia");
@@ -510,6 +531,37 @@ function validar(tipo: TipoAtividade, d: Record<string, unknown>): Gerada {
   return { tipo, pergunta: txt(d.pergunta), pontos, modelo: txt(d.modelo) };
 }
 
+// Duas perguntas são parecidas quando partilham a maior parte das palavras
+// que contam (sem artigos, preposições e palavras de pergunta).
+const VAZIAS = new Set(
+  "a o as os um uma uns umas de do da dos das em no na nos nas por pelo pela pelos pelas para com sem que qual quais como quando onde porque porquê e ou se ao aos à às foi foram era eram é são ser estar tinha tinham teve isto isso este esta estes estas esse essa seu sua seus suas lhe".split(" "),
+);
+// As palavras contam pela raiz (as 5 primeiras letras): "dividiu",
+// "dividido" e "dividindo" são a mesma.
+function palavras(t: string): Set<string> {
+  return new Set(
+    normalizar(t)
+      .split(" ")
+      .filter((w) => w.length > 2 && !VAZIAS.has(w))
+      .map((w) => w.slice(0, 5)),
+  );
+}
+function parecidas(a: string, b: string, limite: number, minimo: number): boolean {
+  const x = palavras(a);
+  const y = palavras(b);
+  if (x.size < minimo || y.size < minimo) return normalizar(a) === normalizar(b);
+  let comuns = 0;
+  for (const w of x) if (y.has(w)) comuns++;
+  return comuns / Math.min(x.size, y.size) >= limite;
+}
+
+function respostaCerta(d?: Gerada): string | null {
+  if (!d) return null;
+  if (d.tipo === "explicacao" || d.tipo === "escolha") return d.opcoes[d.correta] ?? null;
+  if (d.tipo === "completar") return d.resposta;
+  return null;
+}
+
 function textoPergunta(d?: Gerada): string | null {
   if (!d) return null;
   return d.tipo === "completar" ? d.frase : d.pergunta;
@@ -522,10 +574,9 @@ async function criarAtividade(id: string, atividadeId: string) {
   const a = p.atividades.find((x) => x.id === atividadeId);
   if (!a || a.estado !== "por_gerar") return;
   const conceitos = plano.conceitos.filter((c) => a.conceitos.includes(c.id));
-  const anteriores = p.atividades
-    .filter((x) => x.id !== a.id && x.dados && x.conceitos.some((c) => a.conceitos.includes(c)))
-    .map((x) => textoPergunta(x.dados))
-    .filter((x): x is string => Boolean(x));
+  const mesmoConceito = p.atividades.filter((x) => x.id !== a.id && x.dados && x.conceitos.some((c) => a.conceitos.includes(c)));
+  const anteriores = mesmoConceito.map((x) => textoPergunta(x.dados)).filter((x): x is string => Boolean(x));
+  const certasAnteriores = mesmoConceito.map((x) => respostaCerta(x.dados)).filter((x): x is string => Boolean(x));
   // Explicações anteriores do mesmo conceito (para a segunda aprofundar e
   // para a imagem não ser a mesma).
   const jaExplicado = p.atividades.filter((x) => x.id !== a.id && x.tipo === "explicacao" && x.dados && x.conceitos.join() === a.conceitos.join()).length;
@@ -542,8 +593,16 @@ async function criarAtividade(id: string, atividadeId: string) {
     if (dados.tipo === "explicacao" && (!conceitos[0]?.imagem || a.extra)) dados.imagem = null;
     // Uma pergunta igual a outra que o aluno já viu não serve: pede-se outra
     // (à terceira tentativa aceita-se, para o estudo não parar).
-    const nova = normalizar(textoPergunta(dados) ?? "");
-    if ((a.tentativas ?? 0) < 2 && anteriores.some((x) => normalizar(x) === nova)) throw new Error("pergunta repetida");
+    const nova = textoPergunta(dados) ?? "";
+    // Repetida: pergunta quase igual a uma anterior, ou com a mesma resposta
+    // certa que outra pergunta deste conceito (é a mesma coisa por outras
+    // palavras).
+    const certaNova = respostaCerta(dados);
+    if (
+      (a.tentativas ?? 0) < 2 &&
+      (anteriores.some((x) => parecidas(x, nova, 0.6, 3)) || (certaNova && certasAnteriores.some((x) => parecidas(x, certaNova, 0.5, 1))))
+    )
+      throw new Error("pergunta repetida");
     await mudarProgresso(id, (q) => {
       const x = q.atividades.find((y) => y.id === atividadeId);
       if (x && x.estado === "por_gerar") Object.assign(x, { dados, estado: "pronta", prontaEm: new Date().toISOString() });
