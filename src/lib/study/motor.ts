@@ -478,7 +478,10 @@ function validar(tipo: TipoAtividade, d: Record<string, unknown>): Gerada {
     // Se o modelo meteu as opções no campo da pergunta, aproveita-se a linha
     // que é mesmo uma pergunta; sem nenhuma, a atividade é pedida de novo.
     const comPergunta = linhas.filter((l) => /\?$/.test(l));
-    const pergunta = (comPergunta.length ? comPergunta[comPergunta.length - 1] : linhas.join(" ")).trim();
+    // "Por que o rei..." é do Brasil; em Portugal diz-se "Porque é que o rei...".
+    const pergunta = (comPergunta.length ? comPergunta[comPergunta.length - 1] : linhas.join(" "))
+      .trim()
+      .replace(/^Por que (?!raz[aã]o|motivo)/i, "Porque é que ");
     // Perguntas pela negativa enganam o modelo pequeno (marca como certa a
     // opção verdadeira): não se aceitam.
     if (/\bN[ÃA]O\b|\bEXCETO\b/.test(pergunta) || /\b(qual|quais) (destas|destes|das seguintes|dos seguintes)[^?]*\b(não|exceto)\b/i.test(pergunta))
@@ -600,7 +603,7 @@ async function criarAtividade(id: string, atividadeId: string) {
     const certaNova = respostaCerta(dados);
     if (
       (a.tentativas ?? 0) < 2 &&
-      (anteriores.some((x) => parecidas(x, nova, 0.6, 3)) || (certaNova && certasAnteriores.some((x) => parecidas(x, certaNova, 0.5, 1))))
+      (anteriores.some((x) => parecidas(x, nova, 0.6, 3)) || (certaNova && certasAnteriores.filter((x) => parecidas(x, certaNova, 0.5, 1)).length >= 2))
     )
       throw new Error("pergunta repetida");
     await mudarProgresso(id, (q) => {
@@ -613,6 +616,7 @@ async function criarAtividade(id: string, atividadeId: string) {
       const x = q.atividades.find((y) => y.id === atividadeId);
       if (!x) return;
       x.tentativas = (x.tentativas ?? 0) + 1;
+      if (e instanceof Error && e.message === "pergunta repetida") x.repetidas = (x.repetidas ?? 0) + 1;
       registar(q, { tipo: "falha", atividadeId, motivo: `criar ${x.tipo}: ${e instanceof Error ? e.message : String(e)}`, dados: bruto ?? undefined });
       if (x.tentativas >= 3) x.estado = "erro";
     });
@@ -776,7 +780,11 @@ function acordarAtividades(id: string) {
       // Duas falhas do modelo rápido na mesma atividade: a última tentativa
       // vai para o modelo forte, para a atividade não ficar em erro.
       if (alvo.estado === "por_gerar")
-        await comUso(id, (alvo.tentativas ?? 0) >= 2 ? "atividade_forte" : "atividade", () => criarAtividade(id, alvo.id));
+        await comUso(
+          id,
+          (alvo.tentativas ?? 0) - (alvo.repetidas ?? 0) >= 2 ? "atividade_forte" : "atividade",
+          () => criarAtividade(id, alvo.id),
+        );
       else await comUso(id, "imagem", () => juntarImagem(id, alvo.id));
     }
   });

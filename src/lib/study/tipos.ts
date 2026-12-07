@@ -56,6 +56,8 @@ export type Atividade = {
   extra?: boolean;
   estado: EstadoAtividade;
   tentativas?: number;
+  // Quantas dessas tentativas foram recusadas só por repetir outra pergunta.
+  repetidas?: number;
   dados?: Gerada;
   resposta?: string;
   certo?: boolean;
