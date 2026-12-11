@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { QRCodeSVG } from "qrcode.react";
 import { Loader2, Medal, MessageCircleQuestion, Send, Trophy } from "lucide-react";
 import { lerPerguntas, NOME_JOGO } from "@/lib/diversao";
 import { cn } from "@/lib/utils";
@@ -173,9 +174,14 @@ export function EcraPerguntas({ blockId, codigo, titulo, link, cor }: { blockId:
     <div className="flex min-h-screen flex-col bg-zinc-950 p-8 text-white sm:p-14">
       <div className="flex items-center justify-between gap-6">
         <div className="text-2xl font-semibold sm:text-3xl">{titulo || t("askTitle")}</div>
-        <div className="text-right text-sm text-zinc-400 sm:text-base">
-          {t("screenJoin")}
-          <div className="font-mono text-white">{link}</div>
+        <div className="flex items-center gap-4">
+          <div className="text-right text-sm text-zinc-400 sm:text-base">
+            {t("screenJoin")}
+            <div className="font-mono text-white">{link}</div>
+          </div>
+          <div className="shrink-0 rounded-lg bg-white p-2">
+            <QRCodeSVG value={`https://${link}`} size={112} />
+          </div>
         </div>
       </div>
       <div className="flex flex-1 items-center justify-center">
