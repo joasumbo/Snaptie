@@ -82,7 +82,7 @@ const NIVEL: Record<Dificuldade, string> = {
 };
 
 async function gerarPerguntas(tema: string, dificuldade: Dificuldade, idioma: string, evitar: string[]): Promise<PerguntaGerada[]> {
-  if (!claude) throw new Error("O quiz precisa da chave do Claude no servidor.");
+  if (!claude) throw new Error("O quiz não está disponível de momento.");
   const lingua = idioma && idioma !== "pt" ? `na língua com o código "${idioma}"` : "em português de Portugal";
   const r = await claude.beta.messages.create({
     model: "claude-opus-5-5",
@@ -104,7 +104,7 @@ async function gerarPerguntas(tema: string, dificuldade: Dificuldade, idioma: st
     ],
     output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA_QUIZ } },
   });
-  if (r.stop_reason === "refusal") throw new Error("O Claude recusou o tema do quiz.");
+  if (r.stop_reason === "refusal") throw new Error("Não foi possível fazer perguntas sobre este tema.");
   const texto = r.content.filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text").map((b) => b.text).join("");
   const d = JSON.parse(texto) as { perguntas?: PerguntaGerada[] };
   return (d.perguntas ?? []).filter(

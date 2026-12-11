@@ -91,13 +91,13 @@ async function claudePedir(opts: {
   const r = await pedir();
   const u = r.usage;
   registar(undefined, (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), u.output_tokens ?? 0, Date.now() - inicio);
-  if (r.stop_reason === "refusal") throw new Error("o Claude recusou este pedido");
+  if (r.stop_reason === "refusal") throw new Error("a IA recusou este pedido");
   const texto = r.content
     .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
     .map((b) => b.text)
     .join("")
     .trim();
-  if (!texto) throw new Error(`o Claude não respondeu (${r.stop_reason})`);
+  if (!texto) throw new Error(`a IA não respondeu (${r.stop_reason})`);
   return texto;
 }
 
