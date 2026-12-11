@@ -10,6 +10,7 @@ import { randomCode } from "@/lib/slug";
 import {
   ACTION_TYPES,
   CONTENT_TYPES,
+  DIVERSAO_TYPES,
   isContentBlock,
   isAccessMode,
   accessNeedsPin,
@@ -37,7 +38,7 @@ const QR_ROLES = ["ADMIN", "GESTOR_EMPRESA", "GESTOR_QR"] as const;
 // Os tipos que se podem criar são exatamente os que o painel oferece. Uma
 // lista à parte aqui ficava para trás sempre que se juntava um elemento novo
 // (foi o que deu "Tipo inválido" no lembrete).
-const BLOCK_TYPES: BlockType[] = [...ACTION_TYPES, ...CONTENT_TYPES];
+const BLOCK_TYPES: BlockType[] = [...ACTION_TYPES, ...CONTENT_TYPES, ...DIVERSAO_TYPES];
 
 type PageFields = {
   logo?: string | null;

@@ -25,6 +25,7 @@ const RESERVED_SLUGS = new Set([
   "pagar",
   "loja",
   "study",
+  "ecra",
   "api",
   "_next",
   "favicon.ico",

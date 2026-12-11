@@ -4,6 +4,7 @@ import { SUPPORTED_LOCALES } from "@/i18n/request";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { imagensDaMensagem, MENSAGENS_PRIVADAS } from "@/lib/qr";
+import { rodaPublica } from "@/lib/diversao";
 import { accessCookieName, hasAccess } from "@/lib/auth/qr-access";
 import { lerOcorrencias } from "@/lib/ocorrencias";
 import { type QrPageBlock } from "@/components/qr/qr-page";
@@ -115,7 +116,9 @@ export default async function QrScanPage({ qr }: { qr: QrComRelacoes }) {
     titulo: b.titulo,
     cor: b.cor,
     descricao: b.descricao,
-    conteudo: semPrivados(asRecord(b.conteudo)),
+    // Da roda só seguem os nomes e as cores dos prémios: as probabilidades e o
+    // stock ficam no servidor, que é quem sorteia.
+    conteudo: b.tipo === "RODA_SORTE" ? rodaPublica(asRecord(b.conteudo)) : semPrivados(asRecord(b.conteudo)),
     editavelPublico: b.editavelPublico,
     // Opiniões privadas e envios de lembretes ficam fora da página pública.
     mensagens: (MENSAGENS_PRIVADAS.includes(b.tipo) ? [] : b.mensagens).map((m) => ({

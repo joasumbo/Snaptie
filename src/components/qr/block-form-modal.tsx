@@ -20,6 +20,7 @@ import type { UploadKind } from "@/lib/storage";
 import {
   ACTION_TYPES,
   CONTENT_TYPES,
+  DIVERSAO_TYPES,
   BLOCK_TYPE_LABELS,
   TYPE_FIELD,
   isContentBlock,
@@ -32,6 +33,8 @@ import {
   type ParBotao,
 } from "@/lib/qr";
 import { addBlock, produtosParaPagamento, qrsParaCopia, updateBlock } from "@/app/dashboard/qr-codes/actions";
+import { DiversaoEditor } from "@/components/qr/diversao/editor";
+import { normalizarDiversao, validarDiversao } from "@/lib/diversao";
 import { DIAS_SEMANA, lerLembrete, type RegraLembrete } from "@/lib/lembrete";
 import { lerPagamento, PAGAMENTO_MAX_CENTIMOS, PAGAMENTO_MIN_CENTIMOS } from "@/lib/pagamentos";
 import { Segmented } from "@/components/ui/segmented";
@@ -92,6 +95,8 @@ export function BlockFormModal({ qrId, block, onClose, onSaved }: Props) {
   );
 
   const c = block?.conteudo ?? {};
+  // Os elementos de Diversão guardam a configuração toda num objeto.
+  const [diversao, setDiversao] = useState<Record<string, unknown>>(c as Record<string, unknown>);
   const [url, setUrl] = useState(str(c, "url"));
   const [texto, setTexto] = useState(str(c, "texto"));
   const [numero, setNumero] = useState(str(c, "numero"));
@@ -334,6 +339,15 @@ export function BlockFormModal({ qrId, block, onClose, onSaved }: Props) {
           };
           break;
         }
+        case "diversao": {
+          const problema = validarDiversao(tipo, diversao);
+          if (problema) {
+            setError(problema);
+            return;
+          }
+          conteudo = normalizarDiversao(tipo, diversao);
+          break;
+        }
         case "lembrete":
           conteudo = {
             regra,
@@ -445,6 +459,23 @@ export function BlockFormModal({ qrId, block, onClose, onSaved }: Props) {
               </p>
               <div className="grid grid-cols-3 gap-2">
                 {ACTION_TYPES.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setTipo(t)}
+                    className="rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted"
+                  >
+                    {BLOCK_TYPE_LABELS[t]}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Diversão
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {DIVERSAO_TYPES.map((t) => (
                   <button
                     key={t}
                     type="button"
@@ -873,6 +904,10 @@ export function BlockFormModal({ qrId, block, onClose, onSaved }: Props) {
                 descarregar a lista em Excel. Quem abrir a página vê a lista:
                 se for só para a equipa, proteja a página com PIN.
               </p>
+            ) : null}
+
+            {field === "diversao" ? (
+              <DiversaoEditor tipo={tipo} valor={diversao} onChange={setDiversao} blockId={block?.id} />
             ) : null}
 
             {field === "pagamento" ? (

@@ -21,10 +21,11 @@ import {
   MessagesSquare,
   Printer,
   BarChart3,
+  Gamepad2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { BlockType } from "@prisma/client";
-import { BLOCK_TYPE_LABELS, parBotoes, isMural, emailsManutencao } from "@/lib/qr";
+import { BLOCK_TYPE_LABELS, parBotoes, isMural, isDiversao, emailsManutencao } from "@/lib/qr";
 import { descreverRegra, lerLembrete } from "@/lib/lembrete";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -36,6 +37,8 @@ import { QrFormModal, type EditableQr } from "./qr-form-modal";
 import { BlockFormModal, type EditableBlock } from "./block-form-modal";
 import { PageSettingsModal, type PageSettings } from "./page-settings-modal";
 import { WallMessagesModal } from "./wall-messages-modal";
+import { DiversaoDados } from "./diversao/dados";
+import { lerQuiz, lerMiniJogo, lerVotacao, lerRoda, lerPerguntas, NOME_JOGO } from "@/lib/diversao";
 import type { WallMessage } from "./message-wall";
 import {
   deleteBlock,
@@ -102,6 +105,18 @@ function summary(b: BuilderBlock): string {
     const n = Array.isArray(c.acoes) ? (c.acoes as unknown[]).length : 0;
     return n === 1 ? "1 ação" : `${n} ações`;
   }
+  if (b.tipo === "QUIZ") {
+    const q = lerQuiz(c);
+    return `${q.temas.join(", ")} · ${q.perguntas} perguntas`;
+  }
+  if (b.tipo === "MINIJOGO") return lerMiniJogo(c).jogos.map((j) => NOME_JOGO[j]).join(" · ");
+  if (b.tipo === "VOTACAO") {
+    const v = lerVotacao(c);
+    return `${v.pergunta}${v.fechada ? " (fechada)" : ""}`;
+  }
+  if (b.tipo === "RODA_SORTE") return lerRoda(c).premios.map((p) => p.nome).join(" · ");
+  if (b.tipo === "RANKING") return "Melhores jogadores desta página";
+  if (b.tipo === "PERGUNTAS_ANONIMAS") return lerPerguntas(c).moderar ? "Com aprovação antes do ecrã" : "Aparecem logo no ecrã";
   if (b.tipo === "BOTAO_IMAGEM") return s("url") || "sem link";
   if (b.tipo === "PAR_BOTOES") {
     return parBotoes(c)
@@ -136,6 +151,7 @@ export default function QrBuilder({
   >(null);
   const [deleteTarget, setDeleteTarget] = useState<BuilderBlock | null>(null);
   const [wallTarget, setWallTarget] = useState<BuilderBlock | null>(null);
+  const [diversaoTarget, setDiversaoTarget] = useState<BuilderBlock | null>(null);
   const [busy, setBusy] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -375,6 +391,11 @@ export default function QrBuilder({
                         >
                           <MessagesSquare />
                         </Button>
+                      ) : isDiversao(block.tipo) ? (
+                        <Button variant="outline" size="sm" onClick={() => setDiversaoTarget(block)}>
+                          <Gamepad2 />
+                          {block.tipo === "PERGUNTAS_ANONIMAS" ? "Perguntas" : block.tipo === "RODA_SORTE" ? "Prémios" : block.tipo === "VOTACAO" ? "Votos" : "Pontuações"}
+                        </Button>
                       ) : null}
                       <Button
                         variant="ghost"
@@ -520,6 +541,14 @@ export default function QrBuilder({
           manutencao={wallTarget.tipo === "MANUTENCAO"}
           mensagens={wallTarget.mensagens}
           onClose={() => setWallTarget(null)}
+        />
+      ) : null}
+
+      {diversaoTarget ? (
+        <DiversaoDados
+          blockId={diversaoTarget.id}
+          titulo={diversaoTarget.titulo || BLOCK_TYPE_LABELS[diversaoTarget.tipo]}
+          onClose={() => setDiversaoTarget(null)}
         />
       ) : null}
 

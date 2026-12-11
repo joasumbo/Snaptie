@@ -26,6 +26,10 @@ import {
 import { WifiCard } from "./wifi-card";
 import { MessageWall, type MudarEstado, type WallMessage } from "./message-wall";
 import { EventLog } from "./event-log";
+import { QuizElemento } from "./diversao/quiz";
+import { MiniJogosElemento } from "./diversao/minijogos";
+import { RodaElemento, VotacaoElemento } from "./diversao/votacao-roda";
+import { PerguntasElemento, RankingElemento } from "./diversao/ranking-perguntas";
 import { GoogleReview, LembreteCard, OcorrenciasLista, OpiniaoForm, PagamentoBotao } from "./extra-elements";
 import { CarrosselImagens, CarrosselVideos, DescarregarQr, videoComFotograma } from "./carrossel";
 
@@ -215,6 +219,35 @@ function ContentElement({
         onMudarEstado={onMudarEstado}
       />
     );
+  }
+  if (block.tipo === "QUIZ") {
+    return <QuizElemento blockId={block.id} codigo={codigo} titulo={block.titulo} conteudo={block.conteudo} cor={block.cor || primary} />;
+  }
+  if (block.tipo === "MINIJOGO") {
+    return <MiniJogosElemento blockId={block.id} codigo={codigo} titulo={block.titulo} conteudo={block.conteudo} cor={block.cor || primary} />;
+  }
+  if (block.tipo === "VOTACAO") {
+    return <VotacaoElemento blockId={block.id} codigo={codigo} titulo={block.titulo} conteudo={block.conteudo} cor={block.cor || primary} />;
+  }
+  if (block.tipo === "RODA_SORTE") {
+    const premios = Array.isArray(block.conteudo.premios) ? (block.conteudo.premios as { nome: string; cor: string }[]) : [];
+    return (
+      <RodaElemento
+        blockId={block.id}
+        codigo={codigo}
+        titulo={block.titulo}
+        premios={premios}
+        limite={String(block.conteudo.limite ?? "pessoa")}
+        pedirNome={block.conteudo.pedirNome === true}
+        cor={block.cor || primary}
+      />
+    );
+  }
+  if (block.tipo === "RANKING") {
+    return <RankingElemento blockId={block.id} codigo={codigo} titulo={block.titulo} cor={block.cor || primary} />;
+  }
+  if (block.tipo === "PERGUNTAS_ANONIMAS") {
+    return <PerguntasElemento blockId={block.id} codigo={codigo} titulo={block.titulo} conteudo={block.conteudo} cor={block.cor || primary} />;
   }
   if (block.tipo === "LEMBRETE") {
     return <LembreteCard titulo={block.titulo} conteudo={block.conteudo} color={block.cor || primary} />;

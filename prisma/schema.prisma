@@ -78,6 +78,13 @@ enum BlockType {
   OCORRENCIAS // lista das ocorrências de todas as lojas da empresa, com Excel
   CARROSSEL_VIDEOS // vídeos lado a lado que abrem em ecrã inteiro
   DESCARREGAR_QR // o QR da página, com botões para o descarregar
+  // Diversão
+  QUIZ // perguntas feitas pela IA, por temas e dificuldades, com pontuação
+  MINIJOGO // jogos rápidos: memória, reflexos, lógica e habilidade
+  VOTACAO // votação com resultados ao vivo
+  RODA_SORTE // roda com prémios sorteados no servidor
+  RANKING // classificação dos jogos da página
+  PERGUNTAS_ANONIMAS // perguntas sem nome, com moderação e ecrã para projetar
   // Tipos futuros
   CHAT
   FEED
@@ -233,6 +240,10 @@ model QrBlock {
 
   @@index([qrId])
   @@map("qr_blocks")
+  pontuacoes JogoPontuacao[]
+  perguntasQuiz QuizPergunta[]
+  votos       Voto[]
+  jogadasRoda RodaJogada[]
 }
 
 // Mensagens deixadas pelos visitantes num bloco do tipo FEED (mural).
@@ -521,4 +532,78 @@ model ProdutoEnvio {
   updatedAt      DateTime @updatedAt @map("updated_at")
 
   @@map("produtos_envio")
+}
+
+// ---------------------------------------------------------------------------
+// Diversão
+// ---------------------------------------------------------------------------
+
+// Pontuações dos jogos (quiz e mini-jogos), para o ranking da página.
+model JogoPontuacao {
+  id        String   @id @default(cuid())
+  blockId   String   @map("block_id")
+  qrId      String   @map("qr_id")
+  jogo      String // quiz, memoria, reflexos, logica, habilidade
+  nome      String
+  pontos    Int
+  detalhe   Json?
+  ip        String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  block QrBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+
+  @@index([qrId, jogo, pontos])
+  @@index([blockId, createdAt])
+  @@map("jogo_pontuacoes")
+}
+
+// O banco de perguntas de cada quiz, feito pela IA por tema e dificuldade.
+model QuizPergunta {
+  id          String   @id @default(cuid())
+  blockId     String   @map("block_id")
+  tema        String
+  dificuldade String
+  pergunta    String
+  opcoes      Json
+  correta     Int
+  explicacao  String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  block QrBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+
+  @@index([blockId, tema, dificuldade])
+  @@map("quiz_perguntas")
+}
+
+// Um voto por pessoa (identificada pelo aparelho) em cada votação.
+model Voto {
+  id        String   @id @default(cuid())
+  blockId   String   @map("block_id")
+  votante   String
+  opcao     Int
+  ip        String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  block QrBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+
+  @@unique([blockId, votante])
+  @@map("votos")
+}
+
+// Cada volta da roda da sorte, com o prémio que saiu.
+model RodaJogada {
+  id        String   @id @default(cuid())
+  blockId   String   @map("block_id")
+  votante   String
+  premio    String?
+  nome      String?
+  contacto  String?
+  entregue  Boolean  @default(false)
+  ip        String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  block QrBlock @relation(fields: [blockId], references: [id], onDelete: Cascade)
+
+  @@index([blockId, votante])
+  @@map("roda_jogadas")
 }

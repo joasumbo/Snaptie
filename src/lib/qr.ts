@@ -41,6 +41,12 @@ export const BLOCK_TYPE_LABELS: Record<BlockType, string> = {
   CARROSSEL_VIDEOS: "Carrossel de vídeos",
   DESCARREGAR_QR: "Descarregar o QR",
   PAGAMENTO: "Pagamento",
+  QUIZ: "Quiz com IA",
+  MINIJOGO: "Mini-jogos",
+  VOTACAO: "Votação",
+  RODA_SORTE: "Roda da sorte",
+  RANKING: "Ranking",
+  PERGUNTAS_ANONIMAS: "Perguntas anónimas",
   CHAT: "Registo / Histórico",
   FEED: "Mural de mensagens",
   FORMULARIO: "Formulário",
@@ -79,6 +85,14 @@ export const CONTENT_TYPES: BlockType[] = [
   "DESCARREGAR_QR",
   "PAGAMENTO",
 ];
+
+// Diversão: jogos, votações, sorteios e perguntas para eventos e espaços.
+// Também são elementos de conteúdo (aparecem diretamente na página).
+export const DIVERSAO_TYPES: BlockType[] = ["QUIZ", "MINIJOGO", "VOTACAO", "RODA_SORTE", "RANKING", "PERGUNTAS_ANONIMAS"];
+
+export function isDiversao(tipo: BlockType): boolean {
+  return DIVERSAO_TYPES.includes(tipo);
+}
 
 // Os dois botões lado a lado são sempre dois e ocupam metade da largura cada —
 // não há forma nem tamanho a escolher, é essa a razão de ser do elemento.
@@ -136,7 +150,7 @@ export function buttonWidth(valor: unknown): string {
 }
 
 export function isContentBlock(tipo: BlockType): boolean {
-  return CONTENT_TYPES.includes(tipo);
+  return CONTENT_TYPES.includes(tipo) || DIVERSAO_TYPES.includes(tipo);
 }
 
 // Default lucide icon name per action type (used when no custom icon is set).
@@ -175,7 +189,8 @@ export type FieldKind =
   | "ocorrencias"
   | "videos"
   | "descarregarQr"
-  | "pagamento";
+  | "pagamento"
+  | "diversao";
 
 export const TYPE_FIELD: Record<BlockType, FieldKind> = {
   LINK: "url",
@@ -201,6 +216,12 @@ export const TYPE_FIELD: Record<BlockType, FieldKind> = {
   CARROSSEL_VIDEOS: "videos",
   DESCARREGAR_QR: "descarregarQr",
   PAGAMENTO: "pagamento",
+  QUIZ: "diversao",
+  MINIJOGO: "diversao",
+  VOTACAO: "diversao",
+  RODA_SORTE: "diversao",
+  RANKING: "diversao",
+  PERGUNTAS_ANONIMAS: "diversao",
   // The wall has no content to fill in: the visitors write it.
   FEED: "mural",
   // Botões que marcam acontecimentos com a hora, mais o histórico do que já
@@ -260,14 +281,17 @@ export function temTitulo(tipo: BlockType): boolean {
     tipo === "OCORRENCIAS" ||
     tipo === "CARROSSEL_VIDEOS" ||
     tipo === "DESCARREGAR_QR" ||
-    tipo === "PAGAMENTO"
+    tipo === "PAGAMENTO" ||
+    isDiversao(tipo)
   );
 }
 
 // O que fica guardado nestes blocos é só para o dono: as opiniões privadas e o
 // registo dos lembretes enviados. Nunca podem seguir para a página pública,
 // nem escondidos — o que vai para o browser, qualquer visitante consegue ler.
-export const MENSAGENS_PRIVADAS: BlockType[] = ["OPINIAO", "LEMBRETE"];
+// As perguntas anónimas também: as que ainda não foram aprovadas não podem
+// chegar ao browser (o elemento pede só as aprovadas ao servidor).
+export const MENSAGENS_PRIVADAS: BlockType[] = ["OPINIAO", "LEMBRETE", "PERGUNTAS_ANONIMAS"];
 
 // Guarda-se o estado, não a cor. Assim a paleta pode mudar, e mais tarde dá
 // para filtrar ou contar o que está por resolver — coisas que guardar "verde"
