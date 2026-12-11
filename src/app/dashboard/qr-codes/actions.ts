@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { Prisma, type BlockType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { prepararBanco } from "@/lib/diversao-servidor";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { hashPassword } from "@/lib/auth/password";
 import { uniqueQrCode, uniqueQrSlug } from "@/lib/qr-identity";
@@ -311,7 +312,7 @@ export async function addBlock(
       orderBy: { ordem: "desc" },
     });
 
-    await prisma.qrBlock.create({
+    const criado = await prisma.qrBlock.create({
       data: {
         qrId: qr.id,
         tipo: input.tipo,
@@ -319,6 +320,7 @@ export async function addBlock(
         ...blockData(input),
       },
     });
+    if (input.tipo === "QUIZ") prepararBanco(criado.id, (input.conteudo ?? {}) as Record<string, unknown>);
 
     revalidatePath(`/dashboard/qr-codes/${qr.id}`);
     return { ok: true };
@@ -353,6 +355,7 @@ export async function updateBlock(
         ...blockData(input),
       },
     });
+    if (block.tipo === "QUIZ") prepararBanco(block.id, (input.conteudo ?? {}) as Record<string, unknown>);
 
     revalidatePath(`/dashboard/qr-codes/${block.qrId}`);
     return { ok: true };

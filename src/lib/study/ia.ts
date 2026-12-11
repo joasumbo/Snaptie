@@ -19,8 +19,8 @@ const MODELO_CLAUDE = process.env.STUDY_CLAUDE_MODELO || "claude-opus-5-5";
 const chaveClaude = process.env.ANTHROPIC_API_KEY;
 const claude = chaveClaude ? new Anthropic({ apiKey: chaveClaude, timeout: 120_000, maxRetries: 2 }) : null;
 
-// Onde o aluno espera: modo rápido e um pouco mais de cuidado.
-const RAPIDO = new Set(["ler", "plano", "corrigir"]);
+// Onde o aluno espera, um pouco mais de cuidado. (O modo rápido fica de fora:
+// a conta da API não o tem, e cada pedido nele voltava com 429.)
 const ESFORCO: Record<string, "low" | "medium"> = { plano: "medium", corrigir: "medium" };
 
 // ---------- Registo de consumo ----------
@@ -67,20 +67,18 @@ async function claudePedir(opts: {
   if (!claude) throw new Error("sem chave do Claude");
   const c = contexto.getStore();
   const tipo = c?.tipo ?? "";
-  const rapido = RAPIDO.has(tipo);
   const content: Anthropic.Beta.BetaContentBlockParam[] = [
     ...(opts.imagens ?? []).map(
       (data): Anthropic.Beta.BetaContentBlockParam => ({ type: "image", source: { type: "base64", media_type: tipoImagem(data), data } }),
     ),
     { type: "text", text: opts.pedido },
   ];
-  const pedir = (comRapido: boolean) =>
+  const pedir = () =>
     claude.beta.messages.create({
       model: MODELO_CLAUDE,
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      ...(comRapido ? { speed: "fast" as const } : {}),
       // A matéria do estudo vai no sistema e fica em cache entre pedidos.
       ...(opts.sistema ? { system: [{ type: "text" as const, text: opts.sistema, cache_control: { type: "ephemeral" as const } }] } : {}),
       messages: [{ role: "user", content }],
@@ -90,14 +88,7 @@ async function claudePedir(opts: {
       },
     });
   const inicio = Date.now();
-  let r: Anthropic.Beta.BetaMessage;
-  try {
-    r = await pedir(rapido);
-  } catch (e) {
-    // O modo rápido tem limites próprios: cheios, vai no modo normal.
-    if (rapido && e instanceof Anthropic.RateLimitError) r = await pedir(false);
-    else throw e;
-  }
+  const r = await pedir();
   const u = r.usage;
   registar(undefined, (u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), u.output_tokens ?? 0, Date.now() - inicio);
   if (r.stop_reason === "refusal") throw new Error("o Claude recusou este pedido");

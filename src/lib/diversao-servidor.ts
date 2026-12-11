@@ -89,7 +89,6 @@ async function gerarPerguntas(tema: string, dificuldade: Dificuldade, idioma: st
     max_tokens: 16000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-    speed: "fast",
     system:
       "Fazes perguntas de quiz para jogos em eventos, restaurantes e espaços públicos. As perguntas são factuais, certas e verificáveis, " +
       "sem ambiguidade (só uma opção certa), sem temas sensíveis nem ofensivos, e divertidas. As opções são curtas e de tamanho parecido.",
@@ -114,7 +113,29 @@ async function gerarPerguntas(tema: string, dificuldade: Dificuldade, idioma: st
 }
 
 // Garante pelo menos `minimo` perguntas no banco para o tema e a dificuldade.
-export async function garantirBanco(blockId: string, tema: string, dificuldade: Dificuldade, idioma: string, minimo = 15) {
+// Pedidos ao mesmo tempo para o mesmo banco esperam pela mesma geração.
+const aGerar = new Map<string, Promise<number>>();
+export function garantirBanco(blockId: string, tema: string, dificuldade: Dificuldade, idioma: string, minimo = 15): Promise<number> {
+  const chave = `${blockId}|${tema}|${dificuldade}`;
+  const emCurso = aGerar.get(chave);
+  if (emCurso) return emCurso;
+  const p = encherBanco(blockId, tema, dificuldade, idioma, minimo).finally(() => aGerar.delete(chave));
+  aGerar.set(chave, p);
+  return p;
+}
+
+// Quando o dono guarda o quiz, as perguntas ficam feitas logo, em segundo
+// plano: o primeiro jogador já não espera pela IA.
+export function prepararBanco(blockId: string, conteudo: Record<string, unknown>) {
+  const cfg = lerQuiz(conteudo);
+  for (const tema of cfg.temas)
+    for (const dificuldade of cfg.dificuldades)
+      garantirBanco(blockId, tema, dificuldade, "pt", Math.max(15, cfg.perguntas)).catch((e) =>
+        console.error("[quiz] banco", blockId, tema, dificuldade, e instanceof Error ? e.message : e),
+      );
+}
+
+async function encherBanco(blockId: string, tema: string, dificuldade: Dificuldade, idioma: string, minimo: number) {
   const existentes = await prisma.quizPergunta.findMany({ where: { blockId, tema, dificuldade }, select: { pergunta: true } });
   if (existentes.length >= minimo) return existentes.length;
   const novas = await gerarPerguntas(tema, dificuldade, idioma, existentes.map((e) => e.pergunta));
