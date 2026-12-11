@@ -152,7 +152,7 @@ export function QuizElemento({
         />
         <details className="mt-3 text-sm">
           <summary className="cursor-pointer text-zinc-500">{t("seeAnswers")}</summary>
-          <ul className="mt-2 space-y-2">
+          <ul className="mt-2 space-y-2 text-left">
             {resultado.correcao.map((c, k) => (
               <li key={c.id} className="rounded-lg bg-zinc-50 p-2">
                 <div className="flex items-start gap-2">

@@ -41,7 +41,7 @@ export function RankingElemento({ blockId, codigo, titulo, cor }: { blockId: str
           {t("rankingEmpty")}
         </div>
       ) : (
-        <ol className="divide-y">
+        <ol className="divide-y text-left">
           {lista.map((l, i) => (
             <li key={l.id} className="flex items-center gap-3 py-2">
               <span className="flex size-7 shrink-0 items-center justify-center text-sm font-bold">
