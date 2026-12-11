@@ -105,12 +105,19 @@ async function lerPaginas(id: string, paginas: { pagina: number; imagem: string 
     const s = await prisma.studySessao.findUniqueOrThrow({ where: { id } });
     const textos = [...((s.plano as unknown as Leitura | null)?.textos ?? [])];
     let lidas = s.paginas - paginas.length;
-    for (const { pagina, imagem } of paginas) {
-      const t = await comUso(id, "ler", () => ler(imagem));
-      textos[pagina - 1] = ilegivel(t) ? "" : t;
-      lidas++;
-      await prisma.studySessao.update({ where: { id }, data: { lidas, plano: { textos } } });
-    }
+    // As páginas lêem-se todas ao mesmo tempo; cada uma que acaba conta para
+    // a barra de progresso.
+    let fila = Promise.resolve();
+    await Promise.all(
+      paginas.map(async ({ pagina, imagem }) => {
+        const t = await comUso(id, "ler", () => ler(imagem));
+        textos[pagina - 1] = ilegivel(t) ? "" : t;
+        lidas++;
+        const agora = lidas;
+        fila = fila.then(() => prisma.studySessao.update({ where: { id }, data: { lidas: agora, plano: { textos } } }).then(() => undefined));
+        await fila;
+      }),
+    );
     if (textos.every((t) => !t)) {
       await falhar(id, "Não consegui ler nenhuma das fotografias. Tira-as de novo, com boa luz e a página inteira.");
       return;
