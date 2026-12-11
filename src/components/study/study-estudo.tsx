@@ -125,12 +125,14 @@ function Espera({ texto, nota, progresso }: { texto: string; nota?: string; prog
 // O início: ler as páginas e fazer o plano leva uns minutos. Mostra-se em que
 // passo vai, quanto falta mais ou menos e o que vem a seguir, para o aluno
 // não desistir à espera.
-const SEGUNDOS_POR_PAGINA = 75;
-const SEGUNDOS_PLANO = 85;
+// Tempos medidos com o Claude: as páginas lêem-se todas ao mesmo tempo (cerca
+// de 5 a 10 s, quantas forem) e o plano leva cerca de 10 s.
+const SEGUNDOS_LER = 10;
+const SEGUNDOS_PLANO = 14;
 
 function APreparar({ v }: { v: VistaEstudo }) {
   const aPlanear = v.estado === "a_planear";
-  const estimativa = (aPlanear ? 0 : (v.paginas - v.lidas) * SEGUNDOS_POR_PAGINA) + SEGUNDOS_PLANO;
+  const estimativa = (aPlanear ? 0 : SEGUNDOS_LER) + SEGUNDOS_PLANO;
   // A contagem recomeça cada vez que uma página acaba ou o plano começa.
   const [inicio, setInicio] = useState(() => Date.now());
   const [agora, setAgora] = useState(() => Date.now());
@@ -141,8 +143,8 @@ function APreparar({ v }: { v: VistaEstudo }) {
   }, []);
   const falta = Math.max(0, estimativa - Math.round((agora - inicio) / 1000));
   const textoFalta =
-    falta <= 10 ? "Está quase." : falta < 60 ? `Falta menos de 1 minuto.` : `Faltam cerca de ${Math.ceil(falta / 60)} minutos.`;
-  const total = v.paginas * SEGUNDOS_POR_PAGINA + SEGUNDOS_PLANO;
+    falta <= 5 ? "Está quase." : falta < 60 ? `Faltam cerca de ${Math.ceil(falta / 5) * 5} segundos.` : `Faltam cerca de ${Math.ceil(falta / 60)} minutos.`;
+  const total = SEGUNDOS_LER + SEGUNDOS_PLANO;
   const feito = Math.min(0.97, Math.max(0.03, 1 - falta / total));
 
   const passos = [
