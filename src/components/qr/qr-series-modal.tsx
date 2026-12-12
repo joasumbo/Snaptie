@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Copy, FileSpreadsheet, Printer, CheckCircle2 } from "lucide-react";
+import { Loader2, Copy, FileSpreadsheet, Printer, CheckCircle2, QrCode } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -98,6 +98,14 @@ export function QrSeriesModal({
               >
                 <Printer />
                 Folha de impressão (PDF)
+              </Button>
+              <Button
+                variant="outline"
+                nativeButton={false}
+                render={<a href={`/api/qr/export?lote=${feito.lote}&format=qrs`} />}
+              >
+                <QrCode />
+                Descarregar só os QRs (ZIP)
               </Button>
               <Button
                 variant="ghost"

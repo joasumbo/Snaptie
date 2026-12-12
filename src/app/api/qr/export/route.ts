@@ -21,7 +21,9 @@ export const maxDuration = 300;
  *   ?format=print     folha HTML com os QRs e as etiquetas, pronta a imprimir
  *                     para PDF (Ctrl+P → Guardar como PDF)
  *   ?format=cartazes  ZIP com o cartaz de cada QR em PNG (300 dpi). Com
- *                     ?modelo=<id>, todos usam o desenho desse QR.
+ *                     ?modelo=<id>, todos usam o desenho desse QR. Mais de
+ *                     200 saem em partes: ?parte=1, 2, ...
+ *   ?format=qrs       ZIP só com os QRs: PNG (1024 px) e SVG de cada um
  */
 export async function GET(req: NextRequest) {
   const actor = await requireQrManager();
@@ -36,7 +38,7 @@ export async function GET(req: NextRequest) {
   const idsParam = p.get("ids");
   const company = p.get("company");
   const pedido = p.get("format");
-  const format = pedido === "print" || pedido === "cartazes" ? pedido : "csv";
+  const format = pedido === "print" || pedido === "cartazes" || pedido === "qrs" ? pedido : "csv";
 
   const where: Prisma.QrCodeWhereInput = {};
   if (lote) where.lote = lote;
@@ -57,7 +59,7 @@ export async function GET(req: NextRequest) {
       cartaz: true,
       company: { select: { nome: true, slug: true, logo: true } },
     },
-    orderBy: { nome: "asc" },
+    orderBy: [{ nome: "asc" }, { id: "asc" }],
   });
 
   if (qrs.length === 0) return NextResponse.json({ error: "Nenhum QR encontrado" }, { status: 404 });
@@ -66,7 +68,16 @@ export async function GET(req: NextRequest) {
   const carimbo = new Date().toISOString().slice(0, 10);
   const nomeBase = lote ? `lote-${lote}` : company ? "empresa" : "qrs";
 
-  if (format === "cartazes") return exportarCartazes(qrs, base, p.get("modelo"), actor, nomeBase, carimbo);
+  if (format === "cartazes") {
+    // Os cartazes pesam: no máximo POR_PARTE de cada vez, por partes.
+    const total = qrs.length;
+    const partes = Math.ceil(total / POR_PARTE);
+    const parte = Math.min(Math.max(1, Number(p.get("parte")) || 1), partes);
+    const fatia = qrs.slice((parte - 1) * POR_PARTE, parte * POR_PARTE);
+    const sufixo = partes > 1 ? `-parte${parte}de${partes}` : "";
+    return exportarCartazes(fatia, base, p.get("modelo"), actor, nomeBase + sufixo, carimbo);
+  }
+  if (format === "qrs") return exportarQrs(qrs, base, nomeBase, carimbo);
 
   if (format === "csv") {
     const linhas = [["Nome", "Empresa", "Codigo", "Link", "Imagem"].join(",")];
@@ -124,6 +135,47 @@ export async function GET(req: NextRequest) {
   });
 }
 
+const POR_PARTE = 200;
+
+// Só os QRs, sem cartaz: um PNG grande e um SVG (para gráficas) de cada um.
+async function exportarQrs(
+  qrs: { id: string; nome: string; codigo: string | null; corPrimaria: string | null; company: { slug: string } }[],
+  base: string,
+  nomeBase: string,
+  carimbo: string,
+) {
+  if (qrs.length > 5000) return NextResponse.json({ error: "No maximo 5000 QRs de cada vez." }, { status: 400 });
+  const ficheiros: Record<string, Uint8Array> = {};
+  const usados = new Set<string>();
+  const enc = new TextEncoder();
+  for (let i = 0; i < qrs.length; i += 20) {
+    await Promise.all(
+      qrs.slice(i, i + 20).map(async (q) => {
+        const link = publicUrl(base, q.company.slug, q.codigo);
+        const dark = q.corPrimaria && /^#[0-9a-fA-F]{6}$/.test(q.corPrimaria) ? q.corPrimaria : "#000000";
+        const opts = { errorCorrectionLevel: "M" as const, margin: 2, color: { dark, light: "#ffffff" } };
+        let nome = nomeFicheiro(q.nome, q.codigo).replace(/\.png$/, "");
+        if (usados.has(nome)) nome = `${nome}-${q.id.slice(-4)}`;
+        usados.add(nome);
+        const [png, svg] = await Promise.all([
+          QRCode.toBuffer(link, { ...opts, type: "png", width: 1024 }),
+          QRCode.toString(link, { ...opts, type: "svg", width: 1024 }),
+        ]);
+        ficheiros[`png/${nome}.png`] = new Uint8Array(png);
+        ficheiros[`svg/${nome}.svg`] = enc.encode(svg);
+      }),
+    );
+  }
+  const zip = zipSync(ficheiros, { level: 1 });
+  return new NextResponse(new Uint8Array(zip), {
+    headers: {
+      "Content-Type": "application/zip",
+      "Content-Disposition": `attachment; filename="qrs-${nomeBase}-${carimbo}.zip"`,
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
 function esc(s: string): string {
   return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 }
@@ -145,9 +197,6 @@ async function exportarCartazes(
   nomeBase: string,
   carimbo: string,
 ) {
-  if (qrs.length > 200) {
-    return NextResponse.json({ error: "No maximo 200 cartazes de cada vez." }, { status: 400 });
-  }
 
   // O desenho-modelo, quando pedido, tem de ser de um QR que o utilizador gere.
   let modelo: Prisma.JsonValue | undefined;

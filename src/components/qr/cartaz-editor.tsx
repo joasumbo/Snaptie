@@ -10,6 +10,7 @@ import {
   ArrowUp,
   Download,
   FileArchive,
+  QrCode,
   ImagePlus,
   Loader2,
   Plus,
@@ -115,7 +116,7 @@ export default function CartazEditor({
   const [cartaz, setCartaz] = useState<Cartaz>(inicial);
   const [abertoId, setAbertoId] = useState<string | null>(null);
   const [qrSrc, setQrSrc] = useState("");
-  const [ocupado, setOcupado] = useState<null | "guardar" | "png" | "zip" | "aplicar">(null);
+  const [ocupado, setOcupado] = useState<null | "guardar" | "png" | "zip" | "qrs" | "aplicar">(null);
   const [alterado, setAlterado] = useState(false);
   const [aplicarA, setAplicarA] = useState<null | "lote" | "empresa">(null);
   const [repor, setRepor] = useState(false);
@@ -209,7 +210,7 @@ export default function CartazEditor({
     return true;
   }
 
-  async function acao(tipo: "guardar" | "png" | "zip", fn: () => Promise<void>) {
+  async function acao(tipo: "guardar" | "png" | "zip" | "qrs", fn: () => Promise<void>) {
     if (ocupado) return;
     setOcupado(tipo);
     try {
@@ -225,6 +226,9 @@ export default function CartazEditor({
     ? `/api/qr/export?format=cartazes&lote=${qr.lote}&modelo=${qr.id}`
     : `/api/qr/export?format=cartazes&company=${qr.companyId}&modelo=${qr.id}`;
   const totalExportar = qr.lote ? totalLote : totalEmpresa;
+  const qrsUrl = qr.lote ? `/api/qr/export?format=qrs&lote=${qr.lote}` : `/api/qr/export?format=qrs&company=${qr.companyId}`;
+  // Os cartazes saem em ZIPs de 200 (são pesados de gerar).
+  const partes = Math.max(1, Math.ceil(totalExportar / 200));
 
   return (
     <div className="space-y-4">
@@ -427,13 +431,32 @@ export default function CartazEditor({
                   onClick={() =>
                     acao("zip", async () => {
                       if (alterado && !(await guardar())) return;
-                      toast.info(`A gerar ${totalExportar} cartazes… pode demorar um pouco.`);
-                      await descarregar(exportarUrl, "cartazes.zip");
+                      toast.info(
+                        partes > 1
+                          ? `A gerar ${totalExportar} cartazes em ${partes} ficheiros ZIP… pode demorar uns minutos.`
+                          : `A gerar ${totalExportar} cartazes… pode demorar um pouco.`,
+                      );
+                      for (let parte = 1; parte <= partes; parte++) {
+                        await descarregar(`${exportarUrl}&parte=${parte}`, partes > 1 ? `cartazes-parte${parte}.zip` : "cartazes.zip");
+                      }
                     })
                   }
                 >
                   {ocupado === "zip" ? <Loader2 className="animate-spin" /> : <FileArchive />}
                   Descarregar {totalExportar} cartazes (ZIP)
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={ocupado !== null}
+                  onClick={() =>
+                    acao("qrs", async () => {
+                      toast.info(`A preparar ${totalExportar} QRs…`);
+                      await descarregar(qrsUrl, "qrs.zip");
+                    })
+                  }
+                >
+                  {ocupado === "qrs" ? <Loader2 className="animate-spin" /> : <QrCode />}
+                  Descarregar só os {totalExportar} QRs (ZIP)
                 </Button>
                 <Button
                   variant="ghost"

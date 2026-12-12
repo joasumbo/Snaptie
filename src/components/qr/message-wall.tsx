@@ -127,6 +127,33 @@ export function MessageWall({
     return () => clearInterval(timer);
   }, []);
 
+  // Mensagens novas aparecem sozinhas: a cada 5 s (com a página à vista)
+  // pergunta-se só se o mural mudou, e só então se volta a pedir a página.
+  useEffect(() => {
+    let versao: string | null = null;
+    let parado = false;
+    async function verificar() {
+      if (parado || document.visibilityState !== "visible") return;
+      try {
+        const r = await fetch(`/api/qr/mural/${blockId}`, { cache: "no-store" });
+        if (!r.ok) return;
+        const { versao: nova } = (await r.json()) as { versao: string };
+        if (versao !== null && nova !== versao) router.refresh();
+        versao = nova;
+      } catch {
+        // sem rede: tenta na próxima volta
+      }
+    }
+    verificar();
+    const timer = setInterval(verificar, 5_000);
+    document.addEventListener("visibilitychange", verificar);
+    return () => {
+      parado = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", verificar);
+    };
+  }, [blockId, router]);
+
   function escolherImagens(files: File[]) {
     const cabem = files.slice(0, MAX_IMAGENS - imagens.length);
     if (cabem.length < files.length) toast.error(t("maxImages", { max: MAX_IMAGENS }));
