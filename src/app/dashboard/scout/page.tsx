@@ -90,7 +90,7 @@ export default async function ScoutPainel() {
     return (
       <div className="space-y-5">
         {porConfirmar ? <AvisoCatalogo n={porConfirmar} /> : null}
-        <Vazio icone={Search} titulo="O Scout ainda não procurou nada" texto="Diga-lhe onde procurar (país, região e, se quiser, o tipo de negócio). Ele descobre as empresas, investiga cada uma, compara com o catálogo e prepara o primeiro contacto.">
+        <Vazio icone={<Search />} titulo="O Scout ainda não procurou nada" texto="Diga-lhe onde procurar (país, região e, se quiser, o tipo de negócio). Ele descobre as empresas, investiga cada uma, compara com o catálogo e prepara o primeiro contacto.">
           <Link href="/dashboard/scout/pesquisas" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition hover:opacity-90">
             Criar a primeira pesquisa <ArrowRight className="size-4" />
           </Link>
@@ -104,18 +104,18 @@ export default async function ScoutPainel() {
       {porConfirmar ? <AvisoCatalogo n={porConfirmar} /> : null}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Kpi icone={Building2} titulo="Descobertas" valor={descobertas} detalhe={`${investigadas} investigadas`} atraso={0} />
-        <Kpi icone={Target} titulo="Oportunidades qualificadas" valor={opsQualificadas} cor="text-violet-600" atraso={0.04} />
-        <Kpi icone={Users} titulo="Contactos" valor={contactos} cor="text-sky-600" atraso={0.08} />
-        <Kpi icone={Mail} titulo="Mensagens" valor={mensagens} detalhe={`${enviadas} enviadas`} cor="text-amber-600" atraso={0.12} />
-        <Kpi icone={MessageSquareReply} titulo="Respostas" valor={responderam} detalhe={`${reunioes} reuniões`} cor="text-orange-600" atraso={0.16} />
-        <Kpi icone={FileText} titulo="Propostas" valor={propostas} cor="text-rose-600" atraso={0.2} />
-        <Kpi icone={Trophy} titulo="Vendas" valor={vendas} cor="text-emerald-600" atraso={0.24} />
-        <Kpi icone={Euro} titulo="Valor vendido" valor={valorVendas} casas={2} sufixo=" €" cor="text-emerald-600" atraso={0.28} />
-        <Kpi icone={CheckCircle2} titulo="Conversão" valor={conversao} casas={1} sufixo="%" detalhe="vendas / contactadas" cor="text-emerald-600" atraso={0.32} />
-        <Kpi icone={MailCheck} titulo="Contactadas" valor={contactadas} cor="text-amber-600" atraso={0.36} />
-        <Kpi icone={CalendarCheck} titulo="Reuniões" valor={reunioes} cor="text-rose-600" atraso={0.4} />
-        <Kpi icone={Sparkles} titulo="IA este mês" valor={mes._sum.custoEur ?? 0} casas={2} sufixo=" €" detalhe={`hoje ${eur(hoje)}`} cor="text-zinc-500" atraso={0.44} />
+        <Kpi icone={<Building2 />} titulo="Descobertas" valor={descobertas} detalhe={`${investigadas} investigadas`} atraso={0} />
+        <Kpi icone={<Target />} titulo="Oportunidades qualificadas" valor={opsQualificadas} cor="text-violet-600" atraso={0.04} />
+        <Kpi icone={<Users />} titulo="Contactos" valor={contactos} cor="text-sky-600" atraso={0.08} />
+        <Kpi icone={<Mail />} titulo="Mensagens" valor={mensagens} detalhe={`${enviadas} enviadas`} cor="text-amber-600" atraso={0.12} />
+        <Kpi icone={<MessageSquareReply />} titulo="Respostas" valor={responderam} detalhe={`${reunioes} reuniões`} cor="text-orange-600" atraso={0.16} />
+        <Kpi icone={<FileText />} titulo="Propostas" valor={propostas} cor="text-rose-600" atraso={0.2} />
+        <Kpi icone={<Trophy />} titulo="Vendas" valor={vendas} cor="text-emerald-600" atraso={0.24} />
+        <Kpi icone={<Euro />} titulo="Valor vendido" valor={valorVendas} casas={2} sufixo=" €" cor="text-emerald-600" atraso={0.28} />
+        <Kpi icone={<CheckCircle2 />} titulo="Conversão" valor={conversao} casas={1} sufixo="%" detalhe="vendas / contactadas" cor="text-emerald-600" atraso={0.32} />
+        <Kpi icone={<MailCheck />} titulo="Contactadas" valor={contactadas} cor="text-amber-600" atraso={0.36} />
+        <Kpi icone={<CalendarCheck />} titulo="Reuniões" valor={reunioes} cor="text-rose-600" atraso={0.4} />
+        <Kpi icone={<Sparkles />} titulo="IA este mês" valor={mes._sum.custoEur ?? 0} casas={2} sufixo=" €" detalhe={`hoje ${eur(hoje)}`} cor="text-zinc-500" atraso={0.44} />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-5">

@@ -108,7 +108,7 @@ export default async function EmpresasPage({ searchParams }: { searchParams: Pro
           })}
         </Lista>
       ) : (
-        <Vazio icone={Building2} titulo="Nenhuma empresa" texto="Mude os filtros ou crie uma pesquisa nova." />
+        <Vazio icone={<Building2 />} titulo="Nenhuma empresa" texto="Mude os filtros ou crie uma pesquisa nova." />
       )}
 
       {paginas > 1 ? (

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { guardarMensagem, marcarEnviada, mudarEstadoMensagem } from "@/app/dashboard/scout/acoes";
 import { ESTADO_MENSAGEM, IDIOMAS } from "@/lib/scout/tipos";
 import { Etiqueta, areaClasse, campoClasse } from "./ui";
+import { cn } from "@/lib/utils";
 
 export type MensagemVista = {
   id: string;
@@ -73,7 +74,7 @@ export function CartaoMensagem({ m, mostrarEmpresa = false }: { m: MensagemVista
         )}
       </div>
       <div className="mt-3 space-y-2">
-        <input value={assunto} disabled={!editavel} onChange={(e) => setAssunto(e.target.value)} className={`${campoClasse} font-medium`} />
+        <input value={assunto} disabled={!editavel} onChange={(e) => setAssunto(e.target.value)} className={cn(campoClasse, "font-medium")} />
         <textarea value={corpo} disabled={!editavel} onChange={(e) => setCorpo(e.target.value)} rows={Math.min(16, corpo.split("\n").length + 2)} className={`${areaClasse} leading-relaxed`} />
       </div>
       {m.porque ? <p className="mt-2 text-xs italic text-muted-foreground">Porquê este ângulo: {m.porque}</p> : null}

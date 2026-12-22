@@ -103,7 +103,7 @@ export default async function PesquisasPage() {
             ))}
           </Lista>
         ) : (
-          <Vazio icone={Search} titulo="Sem pesquisas" texto="Use o formulário acima para dizer ao Scout onde procurar." />
+          <Vazio icone={<Search />} titulo="Sem pesquisas" texto="Use o formulário acima para dizer ao Scout onde procurar." />
         )}
       </Seccao>
     </div>

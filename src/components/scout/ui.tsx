@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import { animate, motion, useInView, useMotionValue, useTransform } from "motion/react";
-import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const EASE = [0.21, 0.47, 0.32, 0.98] as const;
@@ -65,7 +64,7 @@ export function Etiqueta({ cor, children, className }: { cor: string; children: 
   return <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", cor, className)}>{children}</span>;
 }
 
-export function Kpi({ icone: Icone, titulo, valor, casas = 0, sufixo, detalhe, cor = "text-primary", atraso = 0 }: { icone: LucideIcon; titulo: string; valor: number; casas?: number; sufixo?: string; detalhe?: string; cor?: string; atraso?: number }) {
+export function Kpi({ icone, titulo, valor, casas = 0, sufixo, detalhe, cor = "text-primary", atraso = 0 }: { icone: React.ReactNode; titulo: string; valor: number; casas?: number; sufixo?: string; detalhe?: string; cor?: string; atraso?: number }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 14 }}
@@ -75,7 +74,7 @@ export function Kpi({ icone: Icone, titulo, valor, casas = 0, sufixo, detalhe, c
       className="rounded-xl border bg-card p-4 shadow-sm transition-shadow hover:shadow-md"
     >
       <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-        <Icone className={cn("size-4", cor)} />
+        <span className={cn("flex [&>svg]:size-4", cor)}>{icone}</span>
         {titulo}
       </div>
       <div className="mt-2 text-2xl font-semibold tabular-nums">
@@ -86,11 +85,11 @@ export function Kpi({ icone: Icone, titulo, valor, casas = 0, sufixo, detalhe, c
   );
 }
 
-export function Vazio({ icone: Icone, titulo, texto, children }: { icone: LucideIcon; titulo: string; texto?: string; children?: React.ReactNode }) {
+export function Vazio({ icone, titulo, texto, children }: { icone: React.ReactNode; titulo: string; texto?: string; children?: React.ReactNode }) {
   return (
     <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center rounded-xl border border-dashed px-6 py-12 text-center">
       <motion.div animate={{ y: [0, -6, 0] }} transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }} className="rounded-full bg-primary/10 p-3">
-        <Icone className="size-6 text-primary" />
+        <span className="flex text-primary [&>svg]:size-6">{icone}</span>
       </motion.div>
       <div className="mt-3 font-medium">{titulo}</div>
       {texto ? <p className="mt-1 max-w-md text-sm text-muted-foreground">{texto}</p> : null}

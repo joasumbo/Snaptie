@@ -107,7 +107,7 @@ export default async function OportunidadesPage({ searchParams }: { searchParams
           })}
         </Lista>
       ) : (
-        <Vazio icone={Target} titulo="Sem oportunidades" texto="Quando o Scout investigar empresas, as que encaixam num produto aparecem aqui." />
+        <Vazio icone={<Target />} titulo="Sem oportunidades" texto="Quando o Scout investigar empresas, as que encaixam num produto aparecem aqui." />
       )}
 
       {paginas > 1 ? (

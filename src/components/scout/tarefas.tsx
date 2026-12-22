@@ -8,6 +8,7 @@ import { Check, Loader2, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cancelarTarefa, concluirTarefa, guardarDefinicoes, tentarDeNovo } from "@/app/dashboard/scout/acoes";
 import { areaClasse, campoClasse } from "./ui";
+import { cn } from "@/lib/utils";
 
 type R = { ok: boolean; message?: string };
 
@@ -51,7 +52,7 @@ export function AcoesTarefaHumana({ id }: { id: string }) {
         correr(() => concluirTarefa(id, nota), "Tarefa concluída.");
       }}
     >
-      <input autoFocus value={nota} onChange={(e) => setNota(e.target.value)} placeholder="O que aconteceu? (opcional)" className={`${campoClasse} w-56`} />
+      <input autoFocus value={nota} onChange={(e) => setNota(e.target.value)} placeholder="O que aconteceu? (opcional)" className={cn(campoClasse, "w-56")} />
       <Button size="sm" type="submit" disabled={aGuardar}>
         {aGuardar ? <Loader2 className="animate-spin" /> : <Check />}
       </Button>

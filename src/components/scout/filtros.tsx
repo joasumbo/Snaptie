@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { campoClasse } from "./ui";
+import { cn } from "@/lib/utils";
 
 export type Filtro = { nome: string; rotulo: string; opcoes: { valor: string; nome: string }[] };
 
@@ -36,10 +37,10 @@ export function Filtros({ filtros, placeholder = "Procurar…" }: { filtros: Fil
     <div className="flex flex-wrap items-center gap-2">
       <div className="relative min-w-56 flex-1">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} className={`${campoClasse} pl-9`} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} className={cn(campoClasse, "pl-9")} />
       </div>
       {filtros.map((f) => (
-        <select key={f.nome} value={params.get(f.nome) ?? ""} onChange={(e) => mudar(f.nome, e.target.value)} className={`${campoClasse} w-auto min-w-36`}>
+        <select key={f.nome} value={params.get(f.nome) ?? ""} onChange={(e) => mudar(f.nome, e.target.value)} className={cn(campoClasse, "w-auto min-w-36")}>
           <option value="">{f.rotulo}</option>
           {f.opcoes.map((o) => (
             <option key={o.valor} value={o.valor}>

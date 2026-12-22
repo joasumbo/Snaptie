@@ -59,7 +59,7 @@ export function AcoesEmpresa({ id, estado, website }: { id: string; estado: stri
           if (v === "nao_contactar" && !confirm("Marcar para não contactar? Cancela as mensagens e tarefas desta empresa.")) return;
           correr(() => mudarEstadoEmpresa(id, v), "Estado mudado.");
         }}
-        className={`${campoClasse} h-7 w-auto text-xs`}
+        className={cn(campoClasse, "h-7 w-auto text-xs")}
       >
         <option value="">Mudar estado…</option>
         {[
@@ -196,7 +196,7 @@ export function CartaoOportunidade({ o, evidencias, aberto: abertoInicial = fals
                   value={o.estado}
                   disabled={aGuardar}
                   onChange={(e) => correr(() => mudarEstadoOportunidade(o.id, e.target.value), "Oportunidade atualizada.")}
-                  className={`${campoClasse} h-8 w-auto`}
+                  className={cn(campoClasse, "h-8 w-auto")}
                 >
                   {Object.entries(ESTADO_OPORTUNIDADE).map(([v, e]) => (
                     <option key={v} value={v}>
@@ -230,7 +230,7 @@ function hostDe(url: string) {
 export function EstadoContacto({ id, estado }: { id: string; estado: string }) {
   const { aGuardar, correr } = useAcao();
   return (
-    <select value={estado} disabled={aGuardar} onChange={(e) => correr(() => mudarEstadoContacto(id, e.target.value))} className={`${campoClasse} h-7 w-auto text-xs`}>
+    <select value={estado} disabled={aGuardar} onChange={(e) => correr(() => mudarEstadoContacto(id, e.target.value))} className={cn(campoClasse, "h-7 w-auto text-xs")}>
       <option value="por_verificar">Por verificar</option>
       <option value="valido">Válido</option>
       <option value="invalido">Inválido</option>

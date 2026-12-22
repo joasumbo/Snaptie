@@ -70,7 +70,7 @@ export default async function MensagensPage({ searchParams }: { searchParams: Pr
         </Lista>
       ) : (
         <Vazio
-          icone={MailOpen}
+          icone={<MailOpen />}
           titulo={estado === "rascunho" ? "Nada por aprovar" : "Nenhuma mensagem aqui"}
           texto={estado === "rascunho" ? "O Scout prepara uma mensagem para cada empresa qualificada com contacto." : undefined}
         />
