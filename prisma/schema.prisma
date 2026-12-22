@@ -234,16 +234,16 @@ model QrBlock {
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
-  qr         QrCode      @relation(fields: [qrId], references: [id], onDelete: Cascade)
-  mensagens  QrMessage[]
-  interacoes Interacao[]
+  qr            QrCode          @relation(fields: [qrId], references: [id], onDelete: Cascade)
+  mensagens     QrMessage[]
+  interacoes    Interacao[]
+  pontuacoes    JogoPontuacao[]
+  perguntasQuiz QuizPergunta[]
+  votos         Voto[]
+  jogadasRoda   RodaJogada[]
 
   @@index([qrId])
   @@map("qr_blocks")
-  pontuacoes JogoPontuacao[]
-  perguntasQuiz QuizPergunta[]
-  votos       Voto[]
-  jogadasRoda RodaJogada[]
 }
 
 // Mensagens deixadas pelos visitantes num bloco do tipo FEED (mural).
@@ -392,56 +392,56 @@ model Pacote {
 // Cada pagamento iniciado: de um pacote (empresa) ou do elemento Pagamento de
 // uma página (visitante). Nasce pendente e o webhook diz se foi pago.
 model Pagamento {
-  id              String    @id @default(cuid())
-  tipo            String // pacote, renovacao, link, botao, qr
-  estado          String    @default("pendente") // pendente, pago, falhou, expirado
-  valorCentimos   Int       @map("valor_centimos")
-  moeda           String    @default("eur")
-  descricao       String?
-  email           String?
-  companyId       String?   @map("company_id")
-  pacoteId        String?   @map("pacote_id")
-  qrId            String?   @map("qr_id")
-  blockId         String?   @map("block_id")
+  id                 String    @id @default(cuid())
+  tipo               String // pacote, renovacao, link, botao, qr
+  estado             String    @default("pendente") // pendente, pago, falhou, expirado
+  valorCentimos      Int       @map("valor_centimos")
+  moeda              String    @default("eur")
+  descricao          String?
+  email              String?
+  companyId          String?   @map("company_id")
+  pacoteId           String?   @map("pacote_id")
+  qrId               String?   @map("qr_id")
+  blockId            String?   @map("block_id")
   // Referência no Stripe: pi_ (PaymentIntent), in_ (fatura) ou cs_ (antigo checkout)
-  stripeSessionId String?   @unique @map("stripe_session_id")
-  retorno         String? // para onde volta quem pagou (página do QR, o meu plano)
-  numero          String?   @unique // número do comprovativo (SNP-2026-000001)
-  nomeCliente     String?   @map("nome_cliente")
-  nifCliente      String?   @map("nif_cliente")
-  moradaCliente   String?   @map("morada_cliente")
-  cpCliente       String?   @map("cp_cliente")
-  cidadeCliente   String?   @map("cidade_cliente")
-  faturaEnviadaEm DateTime? @map("fatura_enviada_em") // email com a fatura-recibo enviado
-  pagoEm          DateTime? @map("pago_em")
-  emailEnviadoEm  DateTime? @map("email_enviado_em") // comprovativo enviado
-  avisoFalhaEm    DateTime? @map("aviso_falha_em") // último aviso de pagamento falhado
+  stripeSessionId    String?   @unique @map("stripe_session_id")
+  retorno            String? // para onde volta quem pagou (página do QR, o meu plano)
+  numero             String?   @unique // número do comprovativo (SNP-2026-000001)
+  nomeCliente        String?   @map("nome_cliente")
+  nifCliente         String?   @map("nif_cliente")
+  moradaCliente      String?   @map("morada_cliente")
+  cpCliente          String?   @map("cp_cliente")
+  cidadeCliente      String?   @map("cidade_cliente")
+  faturaEnviadaEm    DateTime? @map("fatura_enviada_em") // email com a fatura-recibo enviado
+  pagoEm             DateTime? @map("pago_em")
+  emailEnviadoEm     DateTime? @map("email_enviado_em") // comprovativo enviado
+  avisoFalhaEm       DateTime? @map("aviso_falha_em") // último aviso de pagamento falhado
   // Moloni: o orçamento (pró-forma) da cobrança e a fatura-recibo do pagamento
-  moloniOrcamentoId Int?     @map("moloni_orcamento_id")
-  moloniOrcamento   String?  @map("moloni_orcamento") // número, ex. SNP 2026/12
-  moloniOrcamentoPdf String? @map("moloni_orcamento_pdf") // chave no R2
-  moloniFaturaId    Int?     @map("moloni_fatura_id")
-  moloniFatura      String?  @map("moloni_fatura")
-  moloniFaturaPdf   String?  @map("moloni_fatura_pdf")
-  moloniErro        String?  @map("moloni_erro")
-  moloniTentativas  Int      @default(0) @map("moloni_tentativas")
+  moloniOrcamentoId  Int?      @map("moloni_orcamento_id")
+  moloniOrcamento    String?   @map("moloni_orcamento") // número, ex. SNP 2026/12
+  moloniOrcamentoPdf String?   @map("moloni_orcamento_pdf") // chave no R2
+  moloniFaturaId     Int?      @map("moloni_fatura_id")
+  moloniFatura       String?   @map("moloni_fatura")
+  moloniFaturaPdf    String?   @map("moloni_fatura_pdf")
+  moloniErro         String?   @map("moloni_erro")
+  moloniTentativas   Int       @default(0) @map("moloni_tentativas")
   // Compra na loja (tipo "qr"): qrId é o modelo, qrCompradoId a cópia criada
   // para quem pagou, entregue por email com o PIN de edição.
-  qrCompradoId      String?  @map("qr_comprado_id")
+  qrCompradoId       String?   @map("qr_comprado_id")
   // QR modelo a copiar para quem pagou: o da loja, ou o escolhido no elemento
   // Pagamento de uma página.
-  qrModeloId        String?  @map("qr_modelo_id")
-  qrEntregueEm      DateTime? @map("qr_entregue_em")
+  qrModeloId         String?   @map("qr_modelo_id")
+  qrEntregueEm       DateTime? @map("qr_entregue_em")
   // Encomenda com envio por correio (tipo "envio"): o produto, a quantidade,
   // o telefone para a transportadora e o estado do envio.
-  produtoId         String?   @map("produto_id")
-  quantidade        Int?
-  telefoneCliente   String?   @map("telefone_cliente")
-  envioEstado       String?   @map("envio_estado") // por_enviar, enviado
-  envioCodigo       String?   @map("envio_codigo") // código de seguimento dos CTT
-  enviadoEm         DateTime? @map("enviado_em")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  produtoId          String?   @map("produto_id")
+  quantidade         Int?
+  telefoneCliente    String?   @map("telefone_cliente")
+  envioEstado        String?   @map("envio_estado") // por_enviar, enviado
+  envioCodigo        String?   @map("envio_codigo") // código de seguimento dos CTT
+  enviadoEm          DateTime? @map("enviado_em")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
 
   company Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
   pacote  Pacote?  @relation(fields: [pacoteId], references: [id], onDelete: SetNull)
@@ -606,4 +606,320 @@ model RodaJogada {
 
   @@index([blockId, votante])
   @@map("roda_jogadas")
+}
+
+// ----------------------------------------------------------------------------
+// Snaptie Scout: prospeção comercial com IA (só administradores).
+// Empresas descobertas -> investigadas (com fontes) -> avaliadas contra o
+// catálogo Snaptie (oportunidades com pontuação explicada) -> mensagens para
+// aprovar -> histórico comercial. Tudo corre a partir da fila de tarefas.
+// ----------------------------------------------------------------------------
+
+// O catálogo interno: o que o Scout pode recomendar.
+model ScoutProduto {
+  id              String   @id @default(cuid())
+  nome            String
+  categoria       String
+  descricao       String
+  problema        String   @default("")
+  clienteIdeal    String   @default("") @map("cliente_ideal")
+  sinaisCompat    String   @default("") @map("sinais_compat")
+  sinaisIncompat  String   @default("") @map("sinais_incompat")
+  modeloComercial String   @default("") @map("modelo_comercial")
+  precoReferencia String   @default("") @map("preco_referencia")
+  ativo           Boolean  @default(true)
+  // false enquanto o Pedro não rever a descrição (o Scout usa-o na mesma).
+  confirmado      Boolean  @default(false)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  oportunidades ScoutOportunidade[]
+
+  @@map("scout_produtos")
+}
+
+// Cada procura feita: onde, o quê, e o que rendeu. É o mapa do que já foi
+// procurado.
+model ScoutPesquisa {
+  id          String    @id @default(cuid())
+  pais        String
+  regiao      String    @default("")
+  cidade      String    @default("")
+  setor       String    @default("")
+  consulta    String    @default("")
+  // pendente, a_correr, concluida, falhou
+  estado      String    @default("pendente")
+  rondas      Int       @default(0)
+  encontradas Int       @default(0)
+  novas       Int       @default(0)
+  duplicadas  Int       @default(0)
+  notas       String    @default("")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  concluidaEm DateTime? @map("concluida_em")
+
+  empresas ScoutEmpresa[]
+  tarefas  ScoutTarefa[]
+
+  @@index([pais, regiao, setor])
+  @@map("scout_pesquisas")
+}
+
+model ScoutEmpresa {
+  id                String    @id @default(cuid())
+  nome              String
+  razaoSocial       String?   @map("razao_social")
+  website           String?
+  // domínio do site sem www: a chave principal contra duplicados
+  dominio           String?   @unique
+  // nome normalizado + país, para empresas sem site
+  chaveNome         String    @map("chave_nome")
+  pais              String
+  regiao            String?
+  cidade            String?
+  morada            String?
+  setor             String?
+  subsetor          String?
+  descricao         String?
+  // fabricante, distribuidor, grossista, retalhista, cadeia, servicos, outro, desconhecido
+  tipoEmpresa       String?   @map("tipo_empresa")
+  // consumidor, empresas, ambos, desconhecido
+  vendeA            String?   @map("vende_a")
+  produtos          Json?
+  marcas            Json?
+  tipoClientes      Json?     @map("tipo_clientes")
+  numeroLojas       Int?      @map("numero_lojas")
+  paisesOperacao    Json?     @map("paises_operacao")
+  // pequena, media, grande, desconhecida
+  dimensao          String?
+  idioma            String?
+  sinaisExpansao    String?   @map("sinais_expansao")
+  desconhecidos     Json?
+  motivoDescoberta  String?   @map("motivo_descoberta")
+  // nova, em_investigacao, investigada, qualificada, cliente, descartada, nao_contactar, sem_site
+  estado            String    @default("nova")
+  erro              String?
+  pesquisaId        String?   @map("pesquisa_id")
+  duplicadaDeId     String?   @map("duplicada_de_id")
+  descobertaEm      DateTime  @default(now()) @map("descoberta_em")
+  ultimaVerificacao DateTime? @map("ultima_verificacao")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  pesquisa      ScoutPesquisa?      @relation(fields: [pesquisaId], references: [id], onDelete: SetNull)
+  contactos     ScoutContacto[]
+  evidencias    ScoutEvidencia[]
+  oportunidades ScoutOportunidade[]
+  interacoes    ScoutInteracao[]
+  mensagens     ScoutMensagem[]
+  tarefas       ScoutTarefa[]
+
+  @@index([chaveNome])
+  @@index([pais, regiao])
+  @@index([setor])
+  @@index([estado])
+  @@index([nome])
+  @@map("scout_empresas")
+}
+
+model ScoutContacto {
+  id             String    @id @default(cuid())
+  empresaId      String    @map("empresa_id")
+  nome           String?
+  cargo          String?
+  // geral, compras, comercial, direcao, parcerias, outro
+  papel          String    @default("geral")
+  email          String?
+  telefone       String?
+  paginaContacto String?   @map("pagina_contacto")
+  perfilPublico  String?   @map("perfil_publico")
+  idioma         String?
+  fonte          String?
+  verificadoEm   DateTime? @map("verificado_em")
+  // por_verificar, valido, invalido, nao_contactar
+  estado         String    @default("por_verificar")
+  principal      Boolean   @default(false)
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  empresa    ScoutEmpresa     @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  interacoes ScoutInteracao[]
+  mensagens  ScoutMensagem[]
+
+  @@index([empresaId])
+  @@map("scout_contactos")
+}
+
+// Cada afirmação importante com a sua fonte. "conclusao" separa o que a fonte
+// diz (facto), o que a IA deduz (inferencia) e o que falta confirmar.
+model ScoutEvidencia {
+  id             String    @id @default(cuid())
+  empresaId      String    @map("empresa_id")
+  oportunidadeId String?   @map("oportunidade_id")
+  // site_oficial, catalogo, contacto, noticia, diretorio, pesquisa, outro
+  tipo           String    @default("site_oficial")
+  url            String
+  titulo         String?
+  campo          String?
+  facto          String
+  citacao        String?
+  // facto, inferencia, por_confirmar
+  conclusao      String    @default("facto")
+  confianca      String?
+  publicadaEm    DateTime? @map("publicada_em")
+  recolhidaEm    DateTime  @default(now()) @map("recolhida_em")
+
+  empresa      ScoutEmpresa       @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  oportunidade ScoutOportunidade? @relation(fields: [oportunidadeId], references: [id], onDelete: SetNull)
+
+  @@index([empresaId])
+  @@index([oportunidadeId])
+  @@map("scout_evidencias")
+}
+
+model ScoutOportunidade {
+  id              String   @id @default(cuid())
+  empresaId       String   @map("empresa_id")
+  produtoId       String   @map("produto_id")
+  necessidade     String   @default("")
+  // [{ sinal, tipo: facto|inferencia, evidencias: [id] }]
+  sinais          Json     @default("[]")
+  compatibilidade Int      @default(0)
+  potencial       Int      @default(0)
+  // sinais de momento (não é intenção de compra)
+  momento         Int      @default(0)
+  // alta, media, baixa
+  confianca       String   @default("baixa")
+  justificacao    String   @default("")
+  lacunas         Json     @default("[]")
+  // alta, media, baixa, por_avaliar
+  prioridade      String   @default("por_avaliar")
+  // por_avaliar, qualificada, em_contacto, proposta, ganha, perdida, descartada
+  estado          String   @default("por_avaliar")
+  valorEstimado   Decimal? @map("valor_estimado") @db.Decimal(12, 2)
+  motivoValor     String?  @map("motivo_valor")
+  moeda           String   @default("EUR")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  empresa    ScoutEmpresa     @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  produto    ScoutProduto     @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+  evidencias ScoutEvidencia[]
+  interacoes ScoutInteracao[]
+  mensagens  ScoutMensagem[]
+  tarefas    ScoutTarefa[]
+
+  @@unique([empresaId, produtoId])
+  @@index([estado, prioridade])
+  @@index([produtoId])
+  @@map("scout_oportunidades")
+}
+
+// Mensagens preparadas pelo Scout, à espera de aprovação. Ao marcar como
+// enviada fica registada no histórico.
+model ScoutMensagem {
+  id             String    @id @default(cuid())
+  empresaId      String    @map("empresa_id")
+  oportunidadeId String?   @map("oportunidade_id")
+  contactoId     String?   @map("contacto_id")
+  // primeiro_contacto, seguimento
+  tipo           String    @default("primeiro_contacto")
+  idioma         String    @default("pt")
+  canal          String    @default("email")
+  assunto        String
+  corpo          String
+  porque         String    @default("")
+  // rascunho, aprovada, enviada, rejeitada
+  estado         String    @default("rascunho")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  aprovadaEm     DateTime? @map("aprovada_em")
+  enviadaEm      DateTime? @map("enviada_em")
+
+  empresa      ScoutEmpresa       @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  oportunidade ScoutOportunidade? @relation(fields: [oportunidadeId], references: [id], onDelete: SetNull)
+  contacto     ScoutContacto?     @relation(fields: [contactoId], references: [id], onDelete: SetNull)
+
+  @@index([estado])
+  @@map("scout_mensagens")
+}
+
+model ScoutInteracao {
+  id             String    @id @default(cuid())
+  empresaId      String    @map("empresa_id")
+  contactoId     String?   @map("contacto_id")
+  oportunidadeId String?   @map("oportunidade_id")
+  dataHora       DateTime  @default(now()) @map("data_hora")
+  // pesquisa, investigacao, email, chamada, mensagem, resposta, reuniao, proposta, encomenda, venda, recusa, nota
+  tipo           String
+  canal          String?
+  resumo         String
+  mensagem       String?
+  resposta       String?
+  // sem_resposta, interessado, pediu_informacao, reuniao, proposta, venda, recusou, nao_contactar
+  resultado      String?
+  valorVenda     Decimal?  @map("valor_venda") @db.Decimal(12, 2)
+  moeda          String?
+  proximaAcao    String?   @map("proxima_acao")
+  proximaData    DateTime? @map("proxima_data")
+  responsavel    String?
+
+  empresa      ScoutEmpresa       @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  contacto     ScoutContacto?     @relation(fields: [contactoId], references: [id], onDelete: SetNull)
+  oportunidade ScoutOportunidade? @relation(fields: [oportunidadeId], references: [id], onDelete: SetNull)
+
+  @@index([empresaId, dataHora])
+  @@index([tipo])
+  @@map("scout_interacoes")
+}
+
+model ScoutTarefa {
+  id             String    @id @default(cuid())
+  // pesquisar, investigar, avaliar, mensagem, atualizar, validar_contacto, seguimento
+  tipo           String
+  empresaId      String?   @map("empresa_id")
+  oportunidadeId String?   @map("oportunidade_id")
+  pesquisaId     String?   @map("pesquisa_id")
+  // 1 alta, 2 média, 3 baixa
+  prioridade     Int       @default(2)
+  // pendente, em_curso, concluida, falhou, cancelada
+  estado         String    @default("pendente")
+  // false = tarefa para uma pessoa (ex.: seguimento), o motor não a corre
+  automatica     Boolean   @default(true)
+  tentativas     Int       @default(0)
+  titulo         String    @default("")
+  resultado      String?
+  limite         DateTime?
+  createdAt      DateTime  @default(now()) @map("created_at")
+  iniciadaEm     DateTime? @map("iniciada_em")
+  concluidaEm    DateTime? @map("concluida_em")
+
+  empresa      ScoutEmpresa?      @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  oportunidade ScoutOportunidade? @relation(fields: [oportunidadeId], references: [id], onDelete: Cascade)
+  pesquisa     ScoutPesquisa?     @relation(fields: [pesquisaId], references: [id], onDelete: Cascade)
+
+  @@index([estado, automatica, prioridade, createdAt])
+  @@index([empresaId])
+  @@map("scout_tarefas")
+}
+
+// O que cada chamada à IA custou, para o limite diário e o painel.
+model ScoutUso {
+  id        String   @id @default(cuid())
+  tipo      String
+  tarefaId  String?  @map("tarefa_id")
+  entrada   Int
+  saida     Int
+  pesquisas Int      @default(0)
+  custoEur  Float    @map("custo_eur")
+  ms        Int
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("scout_uso")
+}
+
+// Definições do Scout (pausa, limite diário, assinatura).
+model ScoutDefinicao {
+  chave     String   @id
+  valor     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("scout_definicoes")
 }

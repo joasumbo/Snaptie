@@ -56,7 +56,8 @@
     "profile": "Perfil",
     "navigation": "Navegación",
     "tagline": "Snaptie · Plataforma de códigos QR",
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "scout": "Scout"
   },
   "Roles": {
     "ADMIN": "Administrador",

@@ -16,6 +16,7 @@ import {
   LogOut,
   CircleUserRound,
   ChevronDown,
+  Radar,
   type LucideIcon,
 } from "lucide-react";
 import type { UserRole } from "@prisma/client";
@@ -68,6 +69,12 @@ const NAV_ITEMS: NavItem[] = [
     href: "/dashboard/pagamentos",
     key: "payments",
     icon: CreditCard,
+    roles: ["ADMIN"],
+  },
+  {
+    href: "/dashboard/scout",
+    key: "scout",
+    icon: Radar,
     roles: ["ADMIN"],
   },
   {
