@@ -70,7 +70,7 @@ async function tarefaPesquisar(tarefaId: string, pesquisaId: string) {
   const { dados, fontes } = await pesquisar<{ empresas: Encontrada[]; notas: string }>({
     tipo: "pesquisar",
     tarefaId,
-    maxPesquisas: 6,
+    maxPesquisas: 10,
     sistema: `És o Snaptie Scout, um investigador comercial. Procuras na web empresas reais que possam ser clientes dos produtos Snaptie.\n${REGRAS}\n\nCatálogo Snaptie:\n${catalogo}`,
     pedido:
       `Procura ${alvo} em ${zona}.${p.consulta ? ` Indicações extra: ${p.consulta}.` : ""}\n` +
@@ -168,9 +168,11 @@ type Investigacao = {
     morada: string;
     sinaisExpansao: string;
   };
-  factos: { campo: string; facto: string; citacao: string; pagina: number; conclusao: string }[];
-  contactos: { nome: string; cargo: string; papel: string; email: string; telefone: string; pagina: number }[];
+  factos: { campo: string; facto: string; citacao: string; pagina: number; conclusao: string; url?: string }[];
+  contactos: { nome: string; cargo: string; papel: string; email: string; telefone: string; pagina: number; url?: string }[];
   desconhecidos: string[];
+  // Só no modo web: o site oficial, se foi encontrado.
+  site?: string;
 };
 
 const ESQUEMA_INVESTIGACAO = {
@@ -278,13 +280,28 @@ async function tarefaInvestigar(tarefaId: string, empresaId: string) {
       sistema: `És o Snaptie Scout, um investigador comercial rigoroso.\n${REGRAS}`,
       pedido:
         `Investiga na web a empresa "${e.nome}" (${PAISES[e.pais]?.nome ?? e.pais}${e.cidade ? `, ${e.cidade}` : ""}${e.website ? `, site ${e.website}` : ""}).\n${PEDIDO_INVESTIGACAO}\n` +
-        'Em "pagina" põe o número da fonte na lista "fontes" (começa em 1). Responde no fim só com JSON com as chaves eEmpresaAtiva, motivoSeNao, perfil, factos, contactos, desconhecidos e fontes (lista de urls que usaste).',
+        "Em cada facto e em cada contacto põe também \"url\": o endereço exato da fonte onde o leste (e \"pagina\": 0).\n" +
+        'Procura também o site oficial próprio da empresa (não Facebook, Instagram, guias ou diretórios) e põe-no em "site" (string vazia se não tiver).\n' +
+        "Responde no fim só com JSON com as chaves eEmpresaAtiva, motivoSeNao, perfil, factos, contactos, desconhecidos, site e fontes (lista de urls que usaste).",
     });
     investigacao = r.dados;
     fontesPesquisa.push(...r.fontes);
-    const urls = Array.isArray(r.dados.fontes) ? r.dados.fontes.map((u) => normalizarUrl(u)).filter((u): u is string => !!u) : [];
-    paginas = urls.map((url) => ({ url, titulo: r.fontes.find((f) => f.url === url)?.titulo ?? "", texto: "", links: [], emails: [], telefones: [] }));
+    // As fontes: as que a IA diz ter usado, as dos factos e as citações da própria pesquisa.
+    const urls = [
+      ...(Array.isArray(r.dados.fontes) ? r.dados.fontes : []),
+      ...(r.dados.factos ?? []).map((f) => f.url),
+      ...(r.dados.contactos ?? []).map((c) => c.url),
+      ...r.fontes.map((f) => f.url),
+    ]
+      .map((u) => (typeof u === "string" ? normalizarUrl(u) : null))
+      .filter((u): u is string => !!u);
+    paginas = [...new Set(urls)].map((url) => ({ url, titulo: r.fontes.find((f) => normalizarUrl(f.url) === url)?.titulo ?? "", texto: "", links: [], emails: [], telefones: [] }));
   }
+  // A fonte de um facto ou contacto: o url que traz, senão o número da página.
+  const fonteDe = (x: { url?: string; pagina: number }) => {
+    const u = typeof x.url === "string" ? normalizarUrl(x.url) : null;
+    return (u && paginas.find((p) => p.url === u)) || paginas[x.pagina - 1] || null;
+  };
 
   const agora = new Date();
   if (!investigacao.eEmpresaAtiva) {
@@ -303,7 +320,16 @@ async function tarefaInvestigar(tarefaId: string, empresaId: string) {
   };
 
   const pf = investigacao.perfil;
-  const site = paginas[0]?.url && !viaWeb ? paginas[0].url : e.website;
+  let site = paginas[0]?.url && !viaWeb ? paginas[0].url : e.website;
+  let dominio = e.dominio;
+  if (viaWeb && !e.website && typeof investigacao.site === "string") {
+    const achado = normalizarUrl(investigacao.site);
+    const dom = dominioProprio(achado);
+    if (achado && dom && !(await prisma.scoutEmpresa.findFirst({ where: { dominio: dom, id: { not: e.id } }, select: { id: true } }))) {
+      site = achado;
+      dominio = dom;
+    }
+  }
   await prisma.scoutEmpresa.update({
     where: { id: e.id },
     data: {
@@ -326,6 +352,7 @@ async function tarefaInvestigar(tarefaId: string, empresaId: string) {
       sinaisExpansao: texto(pf.sinaisExpansao),
       desconhecidos: lista(investigacao.desconhecidos),
       website: site,
+      dominio,
       estado: "investigada",
       ultimaVerificacao: agora,
     },
@@ -336,7 +363,7 @@ async function tarefaInvestigar(tarefaId: string, empresaId: string) {
   const evidencias = investigacao.factos
     .filter((f) => texto(f.facto))
     .map((f) => {
-      const pag = paginas[f.pagina - 1];
+      const pag = fonteDe(f);
       const conclusao = ["facto", "inferencia", "por_confirmar"].includes(f.conclusao) ? f.conclusao : "inferencia";
       return {
         empresaId: e.id,
@@ -361,16 +388,17 @@ async function tarefaInvestigar(tarefaId: string, empresaId: string) {
     const okEmail = email && emailValido(email) ? email : null;
     const okTel = telefone && telefoneValido(telefone) ? telefone : null;
     if (!okEmail && !okTel) continue;
-    const ja = await prisma.scoutContacto.findFirst({
-      where: { empresaId: e.id, OR: [...(okEmail ? [{ email: okEmail }] : []), ...(okTel ? [{ telefone: okTel }] : [])] },
-    });
-    const pag = paginas[c.pagina - 1];
+    // O mesmo número escrito de outra forma (+351, espaços) é o mesmo contacto.
+    const fim9 = okTel ? okTel.replace(/[^\d]/g, "").slice(-9) : null;
+    const existentes = await prisma.scoutContacto.findMany({ where: { empresaId: e.id } });
+    const ja = existentes.find((x) => (okEmail && x.email === okEmail) || (fim9 && x.telefone && x.telefone.replace(/[^\d]/g, "").slice(-9) === fim9));
+    const pag = fonteDe(c);
     const dados = {
-      nome: texto(c.nome),
-      cargo: texto(c.cargo),
+      nome: texto(c.nome) ?? ja?.nome ?? null,
+      cargo: texto(c.cargo) ?? ja?.cargo ?? null,
       papel: c.papel,
-      email: okEmail,
-      telefone: okTel,
+      email: okEmail ?? ja?.email ?? null,
+      telefone: okTel ?? ja?.telefone ?? null,
       paginaContacto: pag?.url ?? null,
       fonte: pag?.url ?? site ?? null,
       verificadoEm: agora,
