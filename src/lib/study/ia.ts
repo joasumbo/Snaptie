@@ -16,7 +16,8 @@ import { prisma } from "@/lib/prisma";
 // entra se não houver chave do Claude ou se a API do Claude falhar.
 
 const MODELO_CLAUDE = process.env.STUDY_CLAUDE_MODELO || "claude-opus-5-5";
-const chaveClaude = process.env.ANTHROPIC_API_KEY;
+// A IA paga só se ligar de propósito (IA_CLAUDE_STUDY=1); por defeito vai tudo para a JOAs.
+const chaveClaude = process.env.IA_CLAUDE_STUDY === "1" ? process.env.ANTHROPIC_API_KEY : undefined;
 const claude = chaveClaude ? new Anthropic({ apiKey: chaveClaude, timeout: 120_000, maxRetries: 2 }) : null;
 
 // Onde o aluno espera, um pouco mais de cuidado. (O modo rápido fica de fora:
@@ -120,7 +121,7 @@ const URL_JOAS = process.env.STUDY_IA_URL || "http://joas.internal:11500";
 const JOAS_FORTE = process.env.STUDY_IA_MODELO || "joas-gemma";
 const JOAS_RAPIDO = process.env.STUDY_IA_MODELO_RAPIDO || "gemma3:4b";
 
-async function joasPedir(opts: { sistema?: string; pedido: string; imagens?: string[]; esquema?: object; temperatura?: number }): Promise<string> {
+export async function joasPedir(opts: { sistema?: string; pedido: string; imagens?: string[]; esquema?: object; temperatura?: number }): Promise<string> {
   const tipo = contexto.getStore()?.tipo ?? "";
   const forte = ["ler", "plano", "atividade_forte"].includes(tipo);
   const inicio = Date.now();
@@ -146,6 +147,7 @@ async function joasPedir(opts: { sistema?: string; pedido: string; imagens?: str
 }
 
 async function pedir(opts: { sistema?: string; pedido: string; imagens?: string[]; esquema?: object; temperatura?: number }): Promise<string> {
+  if (!claude) return joasPedir(opts);
   try {
     return await claudePedir(opts);
   } catch (e) {

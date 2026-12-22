@@ -1,4 +1,5 @@
 import "server-only";
+import { joasPedir } from "@/lib/study/ia";
 
 import { randomInt } from "node:crypto";
 import { cookies } from "next/headers";
@@ -48,7 +49,8 @@ export function nomeJogador(v: unknown): string {
 
 // ---------- Quiz: banco de perguntas feito pelo Claude ----------
 
-const chave = process.env.ANTHROPIC_API_KEY;
+// A IA paga só se ligar de propósito (IA_CLAUDE_QUIZ=1); por defeito as perguntas vêm da JOAs.
+const chave = process.env.IA_CLAUDE_QUIZ === "1" ? process.env.ANTHROPIC_API_KEY : undefined;
 const claude = chave ? new Anthropic({ apiKey: chave, timeout: 90_000, maxRetries: 2 }) : null;
 
 type PerguntaGerada = { pergunta: string; certa: string; erradas: string[]; explicacao: string };
@@ -82,8 +84,24 @@ const NIVEL: Record<Dificuldade, string> = {
 };
 
 async function gerarPerguntas(tema: string, dificuldade: Dificuldade, idioma: string, evitar: string[]): Promise<PerguntaGerada[]> {
-  if (!claude) throw new Error("O quiz não está disponível de momento.");
   const lingua = idioma && idioma !== "pt" ? `na língua com o código "${idioma}"` : "em português de Portugal";
+  if (!claude) {
+    const texto = await joasPedir({
+      sistema:
+        "Fazes perguntas de quiz para jogos em eventos, restaurantes e espaços públicos. As perguntas são factuais, certas e verificáveis, " +
+        "sem ambiguidade (só uma opção certa), sem temas sensíveis nem ofensivos, e divertidas. As opções são curtas e de tamanho parecido. Respondes só com JSON.",
+      pedido:
+        `Escreve 20 perguntas de escolha múltipla ${lingua} sobre o tema "${tema}", ${NIVEL[dificuldade]}. ` +
+        'Responde com {"perguntas":[{"pergunta":"","certa":"","erradas":["","",""],"explicacao":""}]}. As opções são curtas, sem letras nem números à frente. Não repitas perguntas.' +
+        (evitar.length ? `\nNão repitas estas, que já existem:\n${evitar.slice(0, 60).map((p) => `- ${p}`).join("\n")}` : ""),
+      esquema: ESQUEMA_QUIZ,
+      temperatura: 0.7,
+    });
+    const d = JSON.parse(texto) as { perguntas?: PerguntaGerada[] };
+    return (d.perguntas ?? []).filter(
+      (p) => p?.pergunta?.trim() && p.certa?.trim() && Array.isArray(p.erradas) && p.erradas.filter((e) => e?.trim()).length >= 3,
+    );
+  }
   const r = await claude.beta.messages.create({
     model: "claude-opus-5-5",
     max_tokens: 16000,
