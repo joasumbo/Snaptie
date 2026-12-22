@@ -685,7 +685,10 @@ async function tarefaMensagem(tarefaId: string, oportunidadeId: string) {
       "Regras: assunto com menos de 9 palavras, específico para a empresa. Corpo com 70 a 130 palavras, cumprimento simples, sem assinatura (é acrescentada depois) e sem frase de cancelamento (também é acrescentada). " +
       "Termina com uma pergunta simples (ex.: se faz sentido uma conversa de 15 minutos). Em \"porque\" explica em uma frase porque escolheste este ângulo.",
   });
-  const corpo = `${r.corpo.trim()}\n\n${defs.assinatura}\n\n${FECHO[idioma]}`;
+  // "Equipa" na língua da mensagem.
+  const equipa: Record<string, string> = { pt: "Equipa", es: "Equipo", fr: "L'équipe", it: "Il team", en: "The" };
+  const assinatura = defs.assinatura.replace(/^Equipa Snaptie/, idioma === "en" ? "The Snaptie team" : `${equipa[idioma] ?? "Equipa"} Snaptie`);
+  const corpo = `${r.corpo.trim()}\n\n${assinatura}\n\n${FECHO[idioma]}`;
   await prisma.scoutMensagem.create({
     data: { empresaId: e.id, oportunidadeId: o.id, contactoId: contacto?.id ?? null, idioma, assunto: r.assunto.trim(), corpo, porque: r.porque.trim() },
   });
