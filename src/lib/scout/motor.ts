@@ -248,6 +248,42 @@ const PEDIDO_INVESTIGACAO =
   "- desconhecidos: os pontos importantes que não conseguiste saber (ex.: número de lojas, quem compra).\n" +
   "- eEmpresaAtiva = false se o site está desativado, à venda, ou não é de uma empresa.";
 
+const MOLDE_WEB = JSON.stringify({
+  eEmpresaAtiva: true,
+  motivoSeNao: "",
+  perfil: Object.fromEntries(
+    Object.keys(ESQUEMA_INVESTIGACAO.properties.perfil.properties).map((k) => [k, ["produtos", "marcas", "tipoClientes", "paisesOperacao"].includes(k) ? [] : k === "numeroLojas" ? -1 : ""]),
+  ),
+  factos: [{ campo: "atividade", facto: "afirmação curta", citacao: "frase literal da fonte", conclusao: "facto", url: "https://...", pagina: 0 }],
+  contactos: [{ nome: "", cargo: "", papel: "geral", email: "", telefone: "", url: "https://...", pagina: 0 }],
+  desconhecidos: ["..."],
+  site: "",
+  fontes: ["https://..."],
+});
+
+// No modo web o JSON é escrito livremente: aceita pequenas variações de forma.
+function normalizarInvestigacao(d: Investigacao & { fontes?: string[] }): Investigacao & { fontes?: string[] } {
+  const txt = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
+  const obj = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
+  const factos = (Array.isArray(d.factos) ? d.factos : []).map((f: unknown) => {
+    if (typeof f === "string") return { campo: "", facto: f, citacao: "", pagina: 0, conclusao: "inferencia" };
+    const o = obj(f);
+    return {
+      campo: txt(o.campo),
+      facto: txt(o.facto ?? o.afirmacao ?? o.texto ?? o.descricao ?? o.fact),
+      citacao: txt(o.citacao ?? o.quote),
+      pagina: Number(o.pagina) || 0,
+      conclusao: txt(o.conclusao ?? o.tipo) || "inferencia",
+      url: txt(o.url ?? o.fonte ?? o.source),
+    };
+  });
+  const contactos = (Array.isArray(d.contactos) ? d.contactos : []).map((c: unknown) => {
+    const o = obj(c);
+    return { nome: txt(o.nome), cargo: txt(o.cargo), papel: txt(o.papel) || "geral", email: txt(o.email), telefone: txt(o.telefone), pagina: Number(o.pagina) || 0, url: txt(o.url ?? o.fonte) };
+  });
+  return { ...d, eEmpresaAtiva: d.eEmpresaAtiva !== false, perfil: { ...obj(d.perfil), numeroLojas: Math.round(Number(obj(d.perfil).numeroLojas)) || -1 } as Investigacao["perfil"], factos, contactos, desconhecidos: Array.isArray(d.desconhecidos) ? d.desconhecidos : [] };
+}
+
 function paginasTexto(paginas: Pagina[]) {
   return paginas
     .map((p, i) => `[P${i + 1}] ${p.url}\nTítulo: ${p.titulo}\n${p.texto.slice(0, i === 0 ? 9000 : 6000)}${p.emails.length ? `\nEmails nesta página: ${p.emails.join(", ")}` : ""}${p.telefones.length ? `\nTelefones (links): ${p.telefones.join(", ")}` : ""}`)
@@ -282,9 +318,9 @@ async function tarefaInvestigar(tarefaId: string, empresaId: string) {
         `Investiga na web a empresa "${e.nome}" (${PAISES[e.pais]?.nome ?? e.pais}${e.cidade ? `, ${e.cidade}` : ""}${e.website ? `, site ${e.website}` : ""}).\n${PEDIDO_INVESTIGACAO}\n` +
         "Em cada facto e em cada contacto põe também \"url\": o endereço exato da fonte onde o leste (e \"pagina\": 0).\n" +
         'Procura também o site oficial próprio da empresa (não Facebook, Instagram, guias ou diretórios) e põe-no em "site" (string vazia se não tiver).\n' +
-        "Responde no fim só com JSON com as chaves eEmpresaAtiva, motivoSeNao, perfil, factos, contactos, desconhecidos, site e fontes (lista de urls que usaste).",
+        `Responde no fim só com JSON exatamente neste formato (mesmas chaves):\n${MOLDE_WEB}`,
     });
-    investigacao = r.dados;
+    investigacao = normalizarInvestigacao(r.dados);
     fontesPesquisa.push(...r.fontes);
     // As fontes: as que a IA diz ter usado, as dos factos e as citações da própria pesquisa.
     const urls = [
