@@ -34,7 +34,7 @@ export default async function Testes() {
   // O que mostrar em "Hoje".
   let proposta: Teste | undefined;
   if (!acabouHoje) {
-    proposta = !estado.escolhe
+    proposta = !estado.escolhe || estado.primeiro
       ? estado.testeDoDia
         ? obterTeste(estado.testeDoDia)
         : undefined
@@ -95,6 +95,14 @@ export default async function Testes() {
                 </p>
                 <h3 className="mr-display mt-3 text-[1.9rem] leading-tight font-semibold sm:text-4xl">{proposta.titulo[lingua]}</h3>
                 <p className="mt-2 text-[15px] leading-relaxed text-[#0F1222]/60">{proposta.descricao[lingua]}</p>
+                {estado.primeiro ? (
+                  <p className="mt-3 text-[14px] leading-relaxed text-[#0F1222]/50">
+                    {tp.primeiroEscolhes.split(".")[0]}.{" "}
+                    <a href="#mr-areas" className="underline underline-offset-4 hover:text-[#0F1222]">
+                      {tp.primeiroEscolhes.split(".").slice(1).join(".").trim()}
+                    </a>
+                  </p>
+                ) : null}
                 <Link href={`/mirrory/teste/${proposta.id}`} className={cn(BTN, "mt-6 h-13 px-7 text-base")}>
                   {tp.comecar}
                   <ArrowRight />
@@ -162,6 +170,29 @@ export default async function Testes() {
         ) : null}
       </section>
 
+      {/* testes feitos */}
+      {feitos.size > 0 ? (
+        <section className="mt-12" aria-labelledby="mr-feitos">
+          <div className="flex items-baseline justify-between">
+            <h2 id="mr-feitos" className={ROTULO}>
+              {tp.feitosTitulo}
+            </h2>
+            <span className="text-[13px] text-[#0F1222]/40 tabular-nums">{feitos.size}</span>
+          </div>
+          <Aparecer atraso={0.08} className={cn(CARTAO, "mt-3 overflow-hidden")}>
+            <ListaFeitos linhas={[...feitos.values()].slice(0, 5)} lingua={lingua} tp={tp} />
+            {feitos.size > 5 ? (
+              <details className="group/mais border-t border-[#0F1222]/[0.07]">
+                <summary className="mr-foco cursor-pointer list-none px-5 py-3 text-[14px] font-medium text-[#0F1222]/60 hover:text-[#0F1222] group-open/mais:hidden">
+                  {f(tp.verMais, { n: feitos.size - 5 })}
+                </summary>
+                <ListaFeitos linhas={[...feitos.values()].slice(5)} lingua={lingua} tp={tp} />
+              </details>
+            ) : null}
+          </Aparecer>
+        </section>
+      ) : null}
+
       {/* primeiros passos */}
       {!algumDesbloqueado ? (
         <Aparecer atraso={0.12}>
@@ -211,7 +242,7 @@ export default async function Testes() {
                   <span className="grid size-9 place-items-center rounded-lg border border-[#0F1222]/[0.08] text-[#0F1222]/65">
                     <IconeArea id={g.id} className="size-[18px]" />
                   </span>
-                  {nFeitos > 0 ? (
+                  {nFeitos >= 3 ? (
                     <RadarMini eu={r?.eixos.map((e) => e.eu) ?? []} amigos={r?.eixos.map((e) => e.amigos)} tamanho={40} />
                   ) : !vazio ? (
                     <ArrowUpRight className="size-4 text-[#0F1222]/0 transition duration-200 group-hover:text-[#0F1222]/50" />
@@ -252,5 +283,51 @@ export default async function Testes() {
         ) : null}
       </section>
     </div>
+  );
+}
+
+type LinhaFeito = Awaited<ReturnType<typeof painel>>[number];
+
+function ListaFeitos({ linhas, lingua, tp }: { linhas: LinhaFeito[]; lingua: keyof typeof T; tp: (typeof T)[keyof typeof T]["painel"] }) {
+  return (
+    <ul className="divide-y divide-[#0F1222]/[0.07]">
+      {linhas.map((l) => {
+        const x = obterTeste(l.testeId);
+        if (!x) return null;
+        const desbloqueado = l.mediaAmigos !== null;
+        return (
+          <li key={l.avaliacaoId}>
+            <Link
+              href={`/mirrory/resultado/${l.avaliacaoId}`}
+              className="mr-foco group flex items-center gap-4 px-5 py-3.5 transition hover:bg-[#0F1222]/[0.02]"
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#0F1222]/[0.08] text-[#0F1222]/60">
+                <IconeArea id={x.grupo} className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-medium">{x.titulo[lingua]}</span>
+                <span className="block truncate text-[12.5px] text-[#0F1222]/45">{obterGrupo(x.grupo)?.titulo[lingua]}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-4 text-[13px] tabular-nums">
+                <span className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-[#1F5BFF]" />
+                  <span className="font-semibold">{l.pontuacao}</span>
+                </span>
+                <span className={cn("flex items-center gap-1.5", desbloqueado ? "" : "text-[#0F1222]/45")}>
+                  <span className={cn("size-2 rounded-full", desbloqueado ? "bg-[#EC4899]" : "border border-[#EC4899]")} />
+                  {desbloqueado ? (
+                    <span className="font-semibold">{l.mediaAmigos}</span>
+                  ) : (
+                    <span className="hidden sm:inline">{f(tp.amigosDe, { n: l.nAmigos, min: MIN_AMIGOS })}</span>
+                  )}
+                  {!desbloqueado ? <span className="sm:hidden">{l.nAmigos}/{MIN_AMIGOS}</span> : null}
+                </span>
+                <ArrowRight className="size-4 text-[#0F1222]/30 transition group-hover:translate-x-0.5 group-hover:text-[#0F1222]/60" />
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

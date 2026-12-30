@@ -20,6 +20,8 @@ export type EstadoHoje = {
   feitosHoje: number;
   restantes: number | null;
   escolhe: boolean;
+  // Ainda não fez nenhum teste: o primeiro escolhe, mesmo no grátis.
+  primeiro: boolean;
   testeDoDia: number | null;
   podeFazer: (testeId: number) => boolean;
 };
@@ -50,18 +52,23 @@ async function sorteioDoDia(db: Db, uid: string, dia: string): Promise<number | 
 
 export async function estadoHojeCom(db: Db, u: { id: string; plano: string }): Promise<EstadoHoje> {
   const plano = planoValido(u.plano);
-  const { porDia, escolhe } = REGRAS_PLANO[plano];
-  const feitosHoje = await db.mirroryAvaliacao.count({
-    where: { utilizadorId: u.id, feitaEm: { gte: inicioDoDiaLisboa() } },
-  });
+  const regras = REGRAS_PLANO[plano];
+  const porDia = regras.porDia;
+  const [feitosHoje, total] = await Promise.all([
+    db.mirroryAvaliacao.count({ where: { utilizadorId: u.id, feitaEm: { gte: inicioDoDiaLisboa() } } }),
+    db.mirroryAvaliacao.count({ where: { utilizadorId: u.id } }),
+  ]);
+  const primeiro = total === 0;
+  const escolhe = regras.escolhe || primeiro;
   const restantes = porDia === null ? null : Math.max(0, porDia - feitosHoje);
-  const testeDoDia = escolhe ? null : await sorteioDoDia(db, u.id, diaLisboa());
+  // No primeiro, o sorteio fica só como sugestão (um tema leve).
+  const testeDoDia = regras.escolhe ? null : await sorteioDoDia(db, u.id, diaLisboa());
   const podeFazer = (testeId: number) => {
     if (!teste(testeId)) return false;
     if (restantes !== null && restantes <= 0) return false;
     return escolhe || testeId === testeDoDia;
   };
-  return { plano, porDia, feitosHoje, restantes, escolhe, testeDoDia, podeFazer };
+  return { plano, porDia, feitosHoje, restantes, escolhe, primeiro, testeDoDia, podeFazer };
 }
 
 export function estadoHoje(u: { id: string; plano: string }): Promise<EstadoHoje> {

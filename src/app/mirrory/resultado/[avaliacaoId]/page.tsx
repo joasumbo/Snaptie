@@ -48,9 +48,25 @@ export default async function Resultado({
   const g = grupo(x.grupo);
   const radares = await radarGrupos(u.id);
   const rg = radares.find((y) => y.grupo === x.grupo);
-  const eixos = (g?.testes ?? []).map((tt) => {
+  // Radar da área: um eixo por teste já feito (sem os por fazer, que ficavam
+  // no centro); só aparece com 3 ou mais.
+  const eixos = (g?.testes ?? []).flatMap((tt) => {
     const e = rg?.eixos.find((y) => y.testeId === tt.id);
-    return { rotulo: tt.traco[lingua], eu: e?.eu ?? null, amigos: e?.amigos ?? null };
+    return e?.eu == null ? [] : [{ rotulo: tt.traco[lingua], eu: e.eu, amigos: e.amigos ?? null }];
+  });
+  // Teia do teste: uma ponta por afirmação, 0..100 no sentido do traço (as
+  // invertidas viram-se), para a forma ler-se sempre da mesma maneira.
+  const noTraco = (v: number | null, inv?: boolean) => (v == null ? null : Math.round(((inv ? 6 - v : v) - 1) * 25));
+  const teia = x.perguntas.map((p, i) => {
+    const pp = r.porPergunta[i];
+    return {
+      rotulo: p.eu[lingua],
+      curto: String(i + 1),
+      eu: noTraco(pp?.eu ?? null, p.inv),
+      amigos: noTraco(pp?.amigos ?? null, p.inv),
+      tipEu: pp?.eu != null ? `${pp.eu}/5` : undefined,
+      tipAmigos: pp?.amigos != null ? `${pp.amigos}/5` : undefined,
+    };
   });
   const desbloqueado = r.nAmigos >= MIN_AMIGOS;
   const linhas = x.perguntas.map((p, i) => ({ texto: p.eu[lingua], eu: r.porPergunta[i]?.eu ?? null, amigos: r.porPergunta[i]?.amigos ?? null }));
@@ -87,6 +103,14 @@ export default async function Resultado({
       </div>
 
       <section className="mt-16">
+        <h2 className="mr-display text-2xl font-semibold sm:text-[1.75rem]">{t.resultado.teiaTitulo}</h2>
+        <p className="mt-1 mb-6 text-sm text-[#0F1222]/50">{t.resultado.teiaSub}</p>
+        <div className={cn(CARTAO, "p-3 sm:p-6")}>
+          <Radar eixos={teia} rotuloEu={t.geral.tu} rotuloAmigos={t.geral.amigos} mostrarAmigos={desbloqueado} />
+        </div>
+      </section>
+
+      <section className="mt-16">
         <h2 className="mr-display text-2xl font-semibold sm:text-[1.75rem]">{t.resultado.comparacaoTitulo}</h2>
         <p className="mt-1 mb-6 text-sm text-[#0F1222]/50">{t.resultado.comparacaoSub}</p>
         <Comparacao lingua={lingua} linhas={linhas} desbloqueado={desbloqueado} />
@@ -94,7 +118,8 @@ export default async function Resultado({
 
       {eixos.length >= 3 ? (
         <section className="mt-16">
-          <h2 className="mr-display mb-6 text-2xl font-semibold sm:text-[1.75rem]">{f(t.resultado.radarTitulo, { grupo: g?.titulo[lingua] ?? "" })}</h2>
+          <h2 className="mr-display text-2xl font-semibold sm:text-[1.75rem]">{f(t.resultado.radarTitulo, { grupo: g?.titulo[lingua] ?? "" })}</h2>
+          <p className="mt-1 mb-6 text-sm text-[#0F1222]/50">{t.resultado.radarGrupoSub}</p>
           <div className={cn(CARTAO, "p-3 sm:p-6")}>
             <Radar eixos={eixos} rotuloEu={t.geral.tu} rotuloAmigos={t.geral.amigos} />
           </div>

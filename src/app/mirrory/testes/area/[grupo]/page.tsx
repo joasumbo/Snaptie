@@ -35,6 +35,8 @@ export default async function Area({ params }: { params: Promise<{ grupo: string
     return { rotulo: x.traco[lingua], eu: e?.eu ?? null, amigos: e?.amigos ?? null };
   });
   const nFeitos = g.testes.filter((x) => feitos.has(x.id)).length;
+  // Com 1 ou 2 testes a teia fica um risco estranho: até 3 mostra-se vazia.
+  const eixosRadar = nFeitos >= 3 ? eixos : eixos.map((e) => ({ ...e, eu: null, amigos: null }));
   const comTestes = GRUPOS.filter((x) => x.testes.length > 0);
   const pos = comTestes.findIndex((x) => x.id === g.id);
   const antes = comTestes[pos - 1];
@@ -68,9 +70,9 @@ export default async function Area({ params }: { params: Promise<{ grupo: string
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12">
         <Aparecer atraso={0.05} className="lg:sticky lg:top-24 lg:self-start">
           <div className={cn(CARTAO, "p-3 sm:p-5")}>
-            <Radar eixos={eixos} rotuloEu={t.geral.tu} rotuloAmigos={t.geral.amigos} />
+            <Radar eixos={eixosRadar} rotuloEu={t.geral.tu} rotuloAmigos={t.geral.amigos} />
           </div>
-          {nFeitos === 0 ? <p className="mt-3 text-sm text-[#0F1222]/45">{tp.radarVazio}</p> : null}
+          {nFeitos < 3 ? <p className="mt-3 text-sm text-[#0F1222]/45">{f(tp.radarVazio, { n: nFeitos })}</p> : null}
         </Aparecer>
 
         <div>

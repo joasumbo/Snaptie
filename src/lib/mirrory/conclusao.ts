@@ -35,14 +35,17 @@ const ESQUEMA = {
   required: ["resumo", "diferencas", "fortes", "melhorar", "conselho"],
 };
 
-function sistema(l: Lingua) {
+function sistema(l: Lingua, comAmigos: boolean) {
   return (
     "És o Mirrory, um espelho gentil para autoconhecimento. Recebes os resultados de um teste de personalidade " +
     "(pontuações de 0 a 100 já calculadas e médias por afirmação de 1 a 5) e escreves uma conclusão curta. " +
     "Regras que nunca quebras: não fazes diagnósticos nem usas termos clínicos (perturbação, patologia, transtorno, doença); " +
     "não inventas números nem percentagens: só usas os que te dou; não julgas, és gentil, concreto e honesto; " +
     "falas diretamente com a pessoa (tu/you); não mencionas que és uma IA. " +
-    "O resumo tem no máximo 120 palavras. 'diferencas' compara a visão da pessoa com a dos amigos (string vazia se não houver dados dos amigos). " +
+    "O resumo tem no máximo 120 palavras. " +
+    (comAmigos
+      ? "'diferencas' compara a visão da pessoa com a dos amigos. "
+      : "Só tens a visão da própria pessoa: nunca fales de amigos, de outras pessoas a avaliar nem de dados em falta; 'diferencas' é uma string vazia. ") +
     "'fortes' tem 2 a 3 pontos curtos, 'melhorar' 2 a 3 pontos curtos, 'conselho' é um único conselho prático. " +
     `Escreves tudo em ${NOME_LINGUA[l]}. Respondes só com o JSON pedido.`
   );
@@ -58,10 +61,8 @@ function pedido(d: DadosConclusao) {
     `Traço medido: ${t.traco[l]} (${tom})`,
     `O que mede: ${t.descricao[l]}`,
     `Pontuação da própria pessoa: ${d.eu}/100`,
-    d.amigos === null
-      ? `Amigos: ainda não há respostas suficientes (${d.nAmigos}); não fales da visão dos amigos.`
-      : `Média dos ${d.nAmigos} amigos: ${d.amigos}/100`,
   ];
+  if (d.amigos !== null) linhas.push(`Média dos ${d.nAmigos} amigos: ${d.amigos}/100`);
   if (d.amigos !== null && d.diferencas.length) {
     linhas.push("Maiores diferenças por afirmação (1 = discordo totalmente, 5 = concordo totalmente):");
     for (const x of d.diferencas) linhas.push(`- "${x.afirmacao}": a pessoa ${x.eu}, os amigos ${x.amigos}`);
@@ -89,20 +90,35 @@ export function lerConclusao(bruto: string): Conclusao | null {
   }
 }
 
+// Sem respostas dos amigos, a conclusão não pode falar deles. O modelo às
+// vezes fala na mesma, por isso as frases que os mencionam saem.
+const FALA_DE_AMIGOS = /\b(amig[oa]s?|friends?|ami[e]?s?|amistades?|outr[oa]s pessoas|other people|los demás|les autres)\b/i;
+function limparFrases(s: string) {
+  const frases = s.match(/[^.!?]+[.!?]*/g) ?? [];
+  return frases.filter((x) => !FALA_DE_AMIGOS.test(x)).join("").trim();
+}
+function semAmigos(c: Conclusao) {
+  c.diferencas = "";
+  c.resumo = limparFrases(c.resumo);
+  c.conselho = limparFrases(c.conselho);
+  c.fortes = c.fortes.filter((x) => !FALA_DE_AMIGOS.test(x));
+  c.melhorar = c.melhorar.filter((x) => !FALA_DE_AMIGOS.test(x));
+}
+
 // Pede à JOAs, com 90 s de paciência. Null se falhar por qualquer motivo.
 export async function conclusaoIa(d: DadosConclusao): Promise<Conclusao | null> {
   let relogio: ReturnType<typeof setTimeout> | undefined;
   try {
     const bruto = await Promise.race([
-      joasPedir({ sistema: sistema(d.lingua), pedido: pedido(d), esquema: ESQUEMA, temperatura: 0.4 }),
+      joasPedir({ sistema: sistema(d.lingua, d.amigos !== null), pedido: pedido(d), esquema: ESQUEMA, temperatura: 0.4 }),
       new Promise<never>((_, rej) => {
         relogio = setTimeout(() => rej(new Error("JOAs demorou demasiado")), 90_000);
       }),
     ]);
     const c = lerConclusao(bruto);
     if (!c) console.warn("[mirrory] conclusão da JOAs ilegível");
-    if (c && d.amigos === null) c.diferencas = "";
-    return c;
+    if (c && d.amigos === null) semAmigos(c);
+    return c && c.resumo && c.conselho ? c : null;
   } catch (e) {
     console.warn("[mirrory] JOAs indisponível:", e instanceof Error ? e.message : e);
     return null;
@@ -120,15 +136,15 @@ const R = {
   pt: {
     nivel: { baixo: "baixo", medio: "moderado", alto: "elevado" },
     resumo: (t: string, p: number, n: string) =>
-      `No teste "${t}" obteve ${p} em 100, um nível ${n}. Este resultado é um retrato de como se vê neste momento, não um rótulo: olhe para as afirmações onde respondeu com mais força para perceber o que pesa mais.`,
-    sem: (f: number) => `Ainda não há respostas suficientes dos amigos. Faltam ${f} para ver como os outros o veem.`,
+      `No teste "${t}" tiveste ${p} em 100, um nível ${n}. Este resultado é um retrato de como te vês neste momento, não um rótulo: olha para as afirmações onde respondeste com mais força para perceber o que pesa mais.`,
+    sem: (f: number) => `Ainda não há respostas suficientes dos amigos. Faltam ${f} para veres como os outros te veem.`,
     dif: (a: number, e: number) =>
       a === e
-        ? `Os seus amigos veem-no da mesma forma: em média deram ${a} em 100.`
-        : `Os seus amigos deram em média ${a} em 100, ${a > e ? "mais" : "menos"} ${Math.abs(a - e)} pontos do que a sua própria avaliação.`,
-    fortes: ["Teve a coragem de olhar para si com honestidade.", "Sabe agora onde está neste traço, com números concretos."],
-    melhorar: ["Reveja as afirmações com que concordou ou discordou totalmente.", "Peça a opinião de alguém de confiança sobre um exemplo concreto."],
-    conselho: "Escolha uma situação desta semana em que este traço aparece e observe-a com calma, sem se julgar.",
+        ? `Os teus amigos veem-te da mesma forma: em média deram ${a} em 100.`
+        : `Os teus amigos deram em média ${a} em 100, ${a > e ? "mais" : "menos"} ${Math.abs(a - e)} pontos do que a tua própria avaliação.`,
+    fortes: ["Tiveste a coragem de olhar para ti com honestidade.", "Sabes agora onde estás neste traço, com números concretos."],
+    melhorar: ["Revê as afirmações com que concordaste ou discordaste totalmente.", "Pede a opinião de alguém de confiança sobre um exemplo concreto."],
+    conselho: "Escolhe uma situação desta semana em que este traço aparece e observa-a com calma, sem te julgares.",
   },
   en: {
     nivel: { baixo: "low", medio: "moderate", alto: "high" },

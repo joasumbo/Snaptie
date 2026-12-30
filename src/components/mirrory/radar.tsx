@@ -7,7 +7,16 @@ import { cn } from "@/lib/utils";
 // Radar (teia) de um grupo: um eixo por teste, 0..100. Azul = eu, rosa =
 // média dos amigos. Um valor null fica no centro e o rótulo esbate-se.
 
-export type EixoRadar = { rotulo: string; eu: number | null; amigos: number | null };
+// `curto` é o que aparece à volta da teia (ex. "7"); `rotulo` fica para o
+// toque. `tipEu`/`tipAmigos` trocam o número mostrado no toque (ex. "4/5").
+export type EixoRadar = {
+  rotulo: string;
+  curto?: string;
+  eu: number | null;
+  amigos: number | null;
+  tipEu?: string;
+  tipAmigos?: string;
+};
 
 const AZUL = "#1F5BFF";
 const ROSA = "#EC4899";
@@ -191,7 +200,7 @@ export function Radar({
           const ly = CY + (R + 18) * Math.sin(a);
           const cos = Math.cos(a);
           const anchor = Math.abs(cos) < 0.2 ? "middle" : cos > 0 ? "start" : "end";
-          const linhas = partirRotulo(e.rotulo);
+          const linhas = e.curto ? [e.curto] : partirRotulo(e.rotulo);
           const sin = Math.sin(a);
           const dy0 = sin < -0.5 ? -(linhas.length - 1) * 12 : sin > 0.5 ? 6 : -((linhas.length - 1) * 12) / 2 + 3;
           const vazio = e.eu == null && (!mostrarAmigos || e.amigos == null);
@@ -240,16 +249,16 @@ export function Radar({
 
       {tip && tipPos ? (
         <div
-          className="pointer-events-none absolute z-10 min-w-36 -translate-x-1/2 -translate-y-1/2 rounded-lg border border-[#0F1222]/10 bg-white px-3 py-2 text-xs shadow-[0_8px_24px_-12px_rgb(15_18_34/0.3)]"
+          className="pointer-events-none absolute z-10 max-w-64 min-w-36 -translate-x-1/2 -translate-y-1/2 rounded-lg border border-[#0F1222]/10 bg-white px-3 py-2 text-xs shadow-[0_8px_24px_-12px_rgb(15_18_34/0.3)]"
           style={{ left: `${(tipPos.x / W) * 100}%`, top: `${(tipPos.y / H) * 100}%` }}
         >
-          <div className="mb-1 font-semibold text-[#0F1222]">{tip.rotulo}</div>
+          <div className="mb-1 leading-snug font-semibold text-[#0F1222]">{tip.rotulo}</div>
           <div className="flex items-center justify-between gap-3 text-[#0F1222]/75">
             <span className="flex items-center gap-1.5">
               <span className="size-2 rounded-full" style={{ background: AZUL }} />
               {rotuloEu}
             </span>
-            <span className="font-semibold tabular-nums text-[#0F1222]">{tip.eu ?? "-"}</span>
+            <span className="font-semibold tabular-nums text-[#0F1222]">{tip.tipEu ?? tip.eu ?? "-"}</span>
           </div>
           {mostrarAmigos ? (
             <div className="flex items-center justify-between gap-3 text-[#0F1222]/75">
@@ -257,7 +266,7 @@ export function Radar({
                 <span className="size-2 rounded-full" style={{ background: ROSA }} />
                 {rotuloAmigos}
               </span>
-              <span className="font-semibold tabular-nums text-[#0F1222]">{tip.amigos ?? "-"}</span>
+              <span className="font-semibold tabular-nums text-[#0F1222]">{tip.tipAmigos ?? tip.amigos ?? "-"}</span>
             </div>
           ) : null}
         </div>
