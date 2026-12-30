@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { APP, stripe, stripeConfigurado } from "@/lib/stripe";
 import { ativarPacote, depoisDePago, fimDoPeriodo, marcarPago, segredoWebhook } from "@/lib/stripe-pagamentos";
 import { aposFalha, renovacaoFalhou } from "@/lib/cobrancas";
+import { aplicarCompraMirrory, compraMirroryFalhou } from "@/lib/mirrory/pagamentos";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +66,15 @@ async function pagamentoDoIntent(intent: Stripe.PaymentIntent) {
   return prisma.pagamento.findFirst({ where: { stripeSessionId: intent.id } });
 }
 
+// Compras do Mirrory: só sobem o plano da conta Mirrory. Sem Pagamento, sem
+// fatura Moloni, sem emails ao admin.
+const eMirrory = (intent: Stripe.PaymentIntent) => intent.metadata?.app === APP && intent.metadata?.tipo === "mirrory";
+
 async function intentPago(intent: Stripe.PaymentIntent) {
+  if (eMirrory(intent)) {
+    await aplicarCompraMirrory(intent.id);
+    return;
+  }
   const p = await pagamentoDoIntent(intent);
   if (!p) return;
   if (await marcarPago(p.id)) {
@@ -75,6 +84,10 @@ async function intentPago(intent: Stripe.PaymentIntent) {
 }
 
 async function intentFalhou(intent: Stripe.PaymentIntent) {
+  if (eMirrory(intent)) {
+    await compraMirroryFalhou(intent.id);
+    return;
+  }
   const p = await pagamentoDoIntent(intent);
   if (!p) return;
   // O cliente pode tentar outra vez com outro cartão na mesma página.

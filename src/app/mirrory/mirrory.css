@@ -1,0 +1,67 @@
+/* Snaptie Mirrory: base calma e editorial. Gradiente só no logótipo. */
+
+.mirrory {
+  --mr-fundo: #fafaf7;
+  --mr-azul: #1f5bff;
+  --mr-rosa: #ec4899;
+  --mr-tinta: #0f1222;
+  color: var(--mr-tinta);
+  background: var(--mr-fundo);
+  font-family: var(--font-sans, ui-sans-serif), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  font-feature-settings: "ss01", "cv11";
+}
+
+.mirrory ::selection {
+  background: rgb(31 91 255 / 0.14);
+}
+
+.mr-display {
+  font-family: var(--font-mirrory-display, ui-sans-serif), system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.mr-logo-font {
+  font-family: var(--font-mirrory-logo, ui-rounded), var(--font-mirrory-display, ui-sans-serif), sans-serif;
+}
+
+/* Só para o "tie" do logótipo. */
+.mr-grad-text {
+  background: linear-gradient(100deg, #1f5bff 0%, #a23bef 52%, #ec4899 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.mr-foco:focus-visible {
+  outline: 2px solid var(--mr-azul);
+  outline-offset: 2px;
+}
+
+.mr-skeleton {
+  background: rgb(15 18 34 / 0.06);
+  border-radius: 10px;
+  animation: mr-pulsar 1.6s ease-in-out infinite;
+}
+@keyframes mr-pulsar {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* Piscar de confirmação da opção escolhida (estilo Typeform). */
+.mr-piscar {
+  animation: mr-piscar 0.32s steps(2, jump-none) 2;
+}
+@keyframes mr-piscar {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mr-skeleton,
+  .mr-piscar {
+    animation: none !important;
+  }
+}

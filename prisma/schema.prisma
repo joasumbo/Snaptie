@@ -923,3 +923,105 @@ model ScoutDefinicao {
 
   @@map("scout_definicoes")
 }
+
+// ---------------------------------------------------------------- Mirrory
+// Snaptie Mirrory (mysnaptie.com/mirrory): testes de autoconhecimento. A pessoa
+// avalia-se a si própria e convida amigos a avaliá-la de forma anónima. Contas
+// à parte dos utilizadores do Snaptie (empresas).
+
+model MirroryUtilizador {
+  id          String    @id @default(cuid())
+  email       String    @unique
+  senhaHash   String    @map("senha_hash")
+  nome        String
+  // pt, en, es, fr
+  lingua      String    @default("pt")
+  // gratis, intermedio, completo
+  plano       String    @default("gratis")
+  resetToken  String?   @unique @map("reset_token")
+  resetExpira DateTime? @map("reset_expira")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  avaliacoes MirroryAvaliacao[]
+  sorteios   MirrorySorteio[]
+  compras    MirroryCompra[]
+
+  @@map("mirrory_utilizadores")
+}
+
+// A autoavaliação de um teste (só se grava quando a pessoa chega ao fim). O
+// codigo é o do link que se manda aos amigos.
+model MirroryAvaliacao {
+  id           String   @id @default(cuid())
+  utilizadorId String   @map("utilizador_id")
+  testeId      Int      @map("teste_id")
+  // 20 valores de 1 a 5, pela ordem das perguntas; null = saltada
+  respostas    Json
+  // 0 a 100, já com as perguntas invertidas tratadas
+  pontuacao    Int
+  codigo       String   @unique
+  // conclusão da IA e com quantos amigos foi feita
+  conclusao    Json?
+  conclusaoN   Int      @default(-1) @map("conclusao_n")
+  // quando a pessoa acabou o teste (a última vez): conta para o limite do dia
+  feitaEm      DateTime @default(now()) @map("feita_em")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  utilizador MirroryUtilizador @relation(fields: [utilizadorId], references: [id], onDelete: Cascade)
+  amigos     MirroryResposta[]
+
+  @@unique([utilizadorId, testeId])
+  @@index([utilizadorId, feitaEm])
+  @@map("mirrory_avaliacoes")
+}
+
+// A avaliação anónima de um amigo. Não guarda IP nem nome: só uma impressão
+// (hash) para a mesma pessoa não responder duas vezes ao mesmo teste.
+model MirroryResposta {
+  id          String   @id @default(cuid())
+  avaliacaoId String   @map("avaliacao_id")
+  respostas   Json
+  pontuacao   Int
+  impressao   String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  avaliacao MirroryAvaliacao @relation(fields: [avaliacaoId], references: [id], onDelete: Cascade)
+
+  @@unique([avaliacaoId, impressao])
+  @@map("mirrory_respostas")
+}
+
+// O teste aleatório do dia no plano gratuito (dia em Lisboa, AAAA-MM-DD).
+model MirrorySorteio {
+  id           String   @id @default(cuid())
+  utilizadorId String   @map("utilizador_id")
+  dia          String
+  testeId      Int      @map("teste_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  utilizador MirroryUtilizador @relation(fields: [utilizadorId], references: [id], onDelete: Cascade)
+
+  @@unique([utilizadorId, dia])
+  @@map("mirrory_sorteios")
+}
+
+// Compras de plano (pagamento único). Do intermédio para o completo paga-se a
+// diferença.
+model MirroryCompra {
+  id           String    @id @default(cuid())
+  utilizadorId String    @map("utilizador_id")
+  plano        String
+  centimos     Int
+  // pendente, pago, falhou
+  estado       String    @default("pendente")
+  stripeIntent String?   @unique @map("stripe_intent")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  pagoEm       DateTime? @map("pago_em")
+
+  utilizador MirroryUtilizador @relation(fields: [utilizadorId], references: [id], onDelete: Cascade)
+
+  @@index([utilizadorId])
+  @@map("mirrory_compras")
+}
